@@ -23,8 +23,8 @@ La altura `h` se busca automáticamente: es la mínima, en múltiplos de 5 cm, q
 ## Instalación
 
 ```bash
-git clone https://github.com/<tu-usuario>/zapatas-nsr10.git
-cd zapatas-nsr10
+git clone https://github.com/Mogi29/Dise-o-de-zapatas-aisladas-seg-n-NSR-10-en-Python.git
+cd Dise-o-de-zapatas-aisladas-seg-n-NSR-10-en-Python
 pip install -e ".[app,dev]"
 ```
 

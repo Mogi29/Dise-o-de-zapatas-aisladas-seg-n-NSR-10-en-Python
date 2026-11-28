@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zapatas-nsr10"
+version = "0.1.0"
+description = "Diseño de zapatas aisladas según NSR-10"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+app = ["streamlit>=1.30", "matplotlib>=3.7"]
+dev = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["zapatas"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

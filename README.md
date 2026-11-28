@@ -1,0 +1,131 @@
+# zapatas-nsr10
+
+Diseño geotécnico y estructural de **zapatas aisladas** de concreto reforzado según la **NSR-10** (Título C), escrito en Python, con interfaz web en Streamlit.
+
+En una sola herramienta junta lo que normalmente se hace en hojas separadas: capacidad portante del suelo, dimensionamiento en planta, chequeos de cortante y flexión, y selección del refuerzo.
+
+## Qué hace
+
+| Etapa | Método | Referencia |
+|---|---|---|
+| Capacidad portante | Ecuación general de Meyerhof, factores de De Beer (forma) y Hansen (profundidad), Nγ de Vesić | Das, cap. 3 |
+| Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
+| Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
+| Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75 | NSR-10 C.11.11.2.1 |
+| Cortante en una dirección | Sección crítica a *d* de la cara de la columna | NSR-10 C.11.2.1.1 |
+| Flexión | Bloque de Whitney, φ = 0.90, chequeo εt ≥ 0.005 | NSR-10 C.10.2, C.10.3, C.9.3.2 |
+| Refuerzo mínimo y separación | 0.0018·b·h, s ≤ min(3h, 45 cm) | NSR-10 C.7.12, C.10.5.4 |
+| Zapatas rectangulares | Fracción 2/(β+1) en la banda central | NSR-10 C.15.4.4.2 |
+| Peralte mínimo | d ≥ 15 cm | NSR-10 C.15.7 |
+
+La altura `h` se busca automáticamente: es la mínima, en múltiplos de 5 cm, que cumple todos los chequeos.
+
+## Instalación
+
+```bash
+git clone https://github.com/<tu-usuario>/zapatas-nsr10.git
+cd zapatas-nsr10
+pip install -e ".[app,dev]"
+```
+
+## Uso
+
+### Desde Python
+
+```python
+from zapatas import Cargas, Columna, Opciones, disenar_zapata
+
+r = disenar_zapata(
+    cargas=Cargas(PD=600, PL=300),   # kN
+    columna=Columna(0.40, 0.40),     # m
+    q_adm=250,                       # kPa, del estudio de suelos
+    opciones=Opciones(Df=1.5),
+)
+print(r.resumen())
+```
+
+Salida:
+
+```
+ZAPATA AISLADA - NSR-10
+Dimensiones: B = 2.05 m, L = 2.05 m, h = 0.45 m (d = 0.359 m)
+Servicio: q_max = 214.2 kPa <= q_ef = 220.0 kPa; q_min = 214.2 kPa
+Presión última (1.2D+1.6L): qu = 285.5 kPa
+Punzonamiento: Vu = 1035.5 kN, phiVc = 1236.7 kN (0.84)
+...
+Refuerzo paralelo a B (x): 13 barras #4 cada 16 cm (As = 1677 mm2)
+CUMPLE
+```
+
+Si no tienes `q_adm`, puedes pasar los parámetros del suelo y la herramienta calcula la capacidad portante según el tamaño de la zapata:
+
+```python
+from zapatas import ParametrosSuelo
+r = disenar_zapata(Cargas(500, 250), Columna(0.5, 0.3),
+                   suelo=ParametrosSuelo(c=10, phi=28, gamma=18, FS=3))
+```
+
+Más casos en [`ejemplos/ejemplo_basico.py`](ejemplos/ejemplo_basico.py).
+
+### Interfaz web
+
+```bash
+streamlit run app.py
+```
+
+Muestra la planta con el perímetro crítico de punzonamiento, la tabla de chequeos, el refuerzo y la memoria de cálculo.
+
+## Validación
+
+Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
+
+| Prueba | Valor esperado | Fuente |
+|---|---|---|
+| Nc, Nq, Nγ para φ = 0°, 20°, 30°, 35° | 30.14 / 18.40 / 22.40 (φ = 30°) | Tabla de Das |
+| qu en arcilla no drenada, c = 50 kPa, B = 2 m, Df = 1 m | 386.4 kPa | Cálculo manual |
+| Punzonamiento, columna 40×40, d = 40 cm, f'c = 21 MPa | φVc = 1451.8 kN | Cálculo manual |
+| Acero a flexión, Mu = 200 kN·m, b = 1 m, d = 50 cm | As = 1086 mm² y φMn = Mu | Equilibrio de la sección |
+| Dimensiones con P = 1000 kN, q_adm = 250 kPa | B = 2.15 m | Cálculo manual |
+| Altura mínima | Con h − 5 cm falla algún chequeo | — |
+
+```bash
+pytest -v
+```
+
+## Estructura
+
+```
+zapatas/
+  geotecnia.py         capacidad portante
+  dimensionamiento.py  dimensiones en planta y presiones de contacto
+  concreto.py          punzonamiento, cortante, flexión, acero mínimo
+  barras.py            barras #4 a #8 y selección de separación
+  diseno.py            flujo completo y memoria de cálculo
+tests/                 pruebas con pytest
+ejemplos/              scripts de ejemplo
+app.py                 interfaz en Streamlit
+```
+
+## Supuestos y limitaciones
+
+- Zapata aislada rectangular, columna rectangular centrada, concreto de peso normal.
+- Nivel freático profundo y carga sin inclinación en la capacidad portante.
+- Con momentos, la resultante debe quedar dentro del núcleo central (q_min ≥ 0). Para el diseño estructural se usa la presión última máxima como uniforme, lo que es conservador.
+- `d` es el promedio de las dos capas de refuerzo.
+- **Todavía no se verifican** la longitud de desarrollo (C.15.6), la transferencia de fuerzas en la base de la columna (C.15.8), los asentamientos ni las solicitaciones sísmicas o de vigas de amarre.
+
+Esta herramienta es de apoyo académico y profesional. Los resultados deben ser revisados por un ingeniero responsable.
+
+## Hoja de ruta
+
+- [ ] Longitud de desarrollo y ganchos
+- [ ] Aplastamiento en la base de la columna
+- [ ] Asentamientos elásticos y por consolidación
+- [ ] Presión trapezoidal real en el diseño a flexión y cortante
+- [ ] Exportar la memoria de cálculo a PDF y la cartilla de hierros a Excel
+- [ ] Zapatas medianeras y combinadas
+- [ ] Muros de contención en voladizo
+
+## Licencia
+
+MIT

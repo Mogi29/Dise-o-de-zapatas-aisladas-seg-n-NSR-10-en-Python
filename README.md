@@ -11,7 +11,7 @@ En una sola herramienta junta lo que normalmente se hace en hojas separadas: cap
 | Capacidad portante | Ecuación general de Meyerhof, factores de De Beer (forma) y Hansen (profundidad), Nγ de Vesić | Das, cap. 3 |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
-| Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75 | NSR-10 C.11.11.2.1 |
+| Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
 | Cortante en una dirección | Sección crítica a *d* de la cara de la columna | NSR-10 C.11.2.1.1 |
 | Flexión | Bloque de Whitney, φ = 0.90, chequeo εt ≥ 0.005 | NSR-10 C.10.2, C.10.3, C.9.3.2 |
 | Refuerzo mínimo y separación | 0.0018·b·h, s ≤ min(3h, 45 cm) | NSR-10 C.7.12, C.10.5.4 |

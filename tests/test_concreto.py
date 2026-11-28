@@ -58,3 +58,26 @@ def test_seleccion_barras_respeta_limites():
     r = seleccionar_barras(1500, 2.0, 0.5)
     assert r["As_prov"] >= 1500
     assert 0.10 <= r["s"] <= r["s_max"]
+
+
+@pytest.mark.parametrize("posicion, b0, alpha_s", [
+    # c1 = c2 = 0.4, d = 0.4
+    ("interna", 2 * (0.8 + 0.8), 40),
+    ("borde", 0.8 + 2 * 0.6, 30),
+    ("esquinera", 0.6 + 0.6, 20),
+])
+def test_perimetro_segun_posicion(posicion, b0, alpha_s):
+    r = concreto.punzonamiento(300, 2, 2, 0.4, 0.4, 0.4, 21, posicion=posicion)
+    assert r["b0"] == pytest.approx(b0)
+    assert r["alpha_s"] == alpha_s
+
+
+def test_columna_esquinera_resiste_menos_que_interna():
+    i = concreto.punzonamiento(300, 2, 2, 0.4, 0.4, 0.4, 21, posicion="interna")
+    e = concreto.punzonamiento(300, 2, 2, 0.4, 0.4, 0.4, 21, posicion="esquinera")
+    assert e["phiVc"] < i["phiVc"]
+
+
+def test_posicion_invalida():
+    with pytest.raises(ValueError):
+        concreto.punzonamiento(300, 2, 2, 0.4, 0.4, 0.4, 21, posicion="centro")

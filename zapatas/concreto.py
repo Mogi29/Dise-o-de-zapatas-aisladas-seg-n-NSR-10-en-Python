@@ -31,10 +31,42 @@ def peralte_efectivo(h: float, recubrimiento: float = 0.075, db: float = 0.0159)
     return h - recubrimiento - db
 
 
-def punzonamiento(qu, B, L, c1, c2, d, fc, lam=1.0, alpha_s=40) -> dict:
-    """Cortante en dos direcciones alrededor de la columna (sección a d/2)."""
-    b1, b2 = c1 + d, c2 + d
-    b0 = 2 * (b1 + b2)
+POSICIONES_COLUMNA = {
+    # posición: (alpha_s, número de lados del perímetro crítico)
+    "interna": (40, 4),
+    "borde": (30, 3),
+    "esquinera": (20, 2),
+}
+
+
+def perimetro_critico(c1, c2, d, posicion="interna"):
+    """Dimensiones (b1, b2) y perímetro b0 de la sección crítica a d/2.
+
+    - interna: la columna está rodeada de concreto en los cuatro lados.
+    - borde: la cara de dimensión c1 coincide con el borde de la zapata;
+      el perímetro tiene 3 lados (b1 = c1 + d, b2 = c2 + d/2).
+    - esquinera: dos caras coinciden con bordes; 2 lados (c1 + d/2, c2 + d/2).
+    """
+    if posicion == "interna":
+        b1, b2 = c1 + d, c2 + d
+        return b1, b2, 2 * (b1 + b2)
+    if posicion == "borde":
+        b1, b2 = c1 + d, c2 + d / 2
+        return b1, b2, b1 + 2 * b2
+    if posicion == "esquinera":
+        b1, b2 = c1 + d / 2, c2 + d / 2
+        return b1, b2, b1 + b2
+    raise ValueError(f"Posición desconocida: {posicion}. Use {list(POSICIONES_COLUMNA)}")
+
+
+def punzonamiento(qu, B, L, c1, c2, d, fc, lam=1.0, posicion="interna") -> dict:
+    """Cortante en dos direcciones alrededor de la columna (sección a d/2).
+
+    Para columnas de borde o esquineras no incluye la transferencia de
+    momento por excentricidad del cortante (C.11.11.7).
+    """
+    alpha_s = POSICIONES_COLUMNA[posicion][0] if posicion in POSICIONES_COLUMNA else None
+    b1, b2, b0 = perimetro_critico(c1, c2, d, posicion)
     Vu = qu * (B * L - b1 * b2)
     beta = max(c1, c2) / min(c1, c2)
     k = lam * math.sqrt(fc) * MPA_A_KPA * b0 * d
@@ -44,8 +76,8 @@ def punzonamiento(qu, B, L, c1, c2, d, fc, lam=1.0, alpha_s=40) -> dict:
         0.33 * k,
     )
     phiVc = PHI_CORTANTE * Vc
-    return {"Vu": Vu, "Vc": Vc, "phiVc": phiVc, "b0": b0,
-            "relacion": Vu / phiVc, "cumple": Vu <= phiVc}
+    return {"Vu": Vu, "Vc": Vc, "phiVc": phiVc, "b0": b0, "alpha_s": alpha_s,
+            "posicion": posicion, "relacion": Vu / phiVc, "cumple": Vu <= phiVc}
 
 
 def cortante_una_direccion(qu, lado, ancho, c, d, fc, lam=1.0) -> dict:

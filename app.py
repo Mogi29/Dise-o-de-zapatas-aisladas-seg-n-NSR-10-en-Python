@@ -97,5 +97,19 @@ with der:
     for nombre, rf in (("Paralelo a B (x)", r.refuerzo_x), ("Paralelo a L (y)", r.refuerzo_y)):
         st.write(f"**{nombre}:** {rf['n']} barras {rf['barra']} cada {rf['s']*100:.0f} cm")
 
+st.subheader("Despiece y cantidades")
+st.table({
+    "Marca": [f["marca"] for f in r.despiece],
+    "Cantidad": [f["cantidad"] for f in r.despiece],
+    "Barra": [f["barra"] for f in r.despiece],
+    "Longitud [m]": [round(f["longitud"], 2) for f in r.despiece],
+    "Forma": [f["forma"] for f in r.despiece],
+    "Peso [kg]": [round(f["peso"], 1) for f in r.despiece],
+})
+k1, k2, k3 = st.columns(3)
+k1.metric("Acero [kg]", f"{r.cantidades['acero_kg']:.1f}")
+k2.metric("Concreto [m³]", f"{r.cantidades['concreto_m3']:.2f}")
+k3.metric("Cuantía [kg/m³]", f"{r.cantidades['cuantia_kg_m3']:.1f}")
+
 st.subheader("Memoria de cálculo")
 st.code(r.resumen(), language=None)

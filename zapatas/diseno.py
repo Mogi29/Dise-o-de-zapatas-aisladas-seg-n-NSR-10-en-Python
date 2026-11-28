@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
-from . import barras, concreto
+from . import barras, concreto, despiece
 from .dimensionamiento import dimensionar_planta, presiones
 from .geotecnia import ParametrosSuelo, capacidad_portante
 
@@ -86,12 +86,28 @@ class ResultadoZapata:
     refuerzo_y: dict
     banda: Optional[dict] = None
     geotecnia: Optional[dict] = None
+    despiece: list = field(default_factory=list)
+    cantidades: Optional[dict] = None
     avisos: list = field(default_factory=list)
 
     @property
     def cumple(self) -> bool:
-        return all(c["cumple"] for c in (self.punzonamiento, self.cortante_x,
-                                         self.cortante_y, self.flexion_x, self.flexion_y))
+        chequeos = [self.punzonamiento, self.cortante_x, self.cortante_y,
+                    self.flexion_x, self.flexion_y] + [f["anclaje"] for f in self.despiece]
+        return all(c["cumple"] for c in chequeos)
+
+    def tabla_despiece(self) -> str:
+        """Cartilla de hierros en texto."""
+        enc = f"{'Marca':<6}{'Cant.':>6}{'Barra':>7}{'Long. [m]':>11}{'Forma':>15}{'Peso [kg]':>11}"
+        filas = [enc, "-" * len(enc)]
+        for f in self.despiece:
+            filas.append(f"{f['marca']:<6}{f['cantidad']:>6}{f['barra']:>7}{f['longitud']:>11.2f}"
+                         f"{f['forma']:>15}{f['peso']:>11.1f}")
+        c = self.cantidades
+        filas.append("-" * len(enc))
+        filas.append(f"Acero: {c['acero_kg']:.1f} kg | Concreto: {c['concreto_m3']:.2f} m3 | "
+                     f"Cuantía: {c['cuantia_kg_m3']:.1f} kg/m3")
+        return "\n".join(filas)
 
     def resumen(self) -> str:
         def ref(r):
@@ -120,6 +136,12 @@ class ResultadoZapata:
                 f"{b['ancho_banda']:.2f} m -> {ref(b['refuerzo_banda'])}; "
                 f"en cada franja exterior: {ref(b['refuerzo_exterior'])}"
             )
+        for f in self.despiece:
+            a = f["anclaje"]
+            lineas.append(f"Anclaje {f['marca']} ({f['barra']}): disponible {a['disponible']:.2f} m, "
+                          f"ld = {a['ld']:.2f} m, ldh = {a['ldh']:.2f} m -> {a['tipo']}")
+        if self.despiece:
+            lineas += ["", "DESPIECE", self.tabla_despiece(), ""]
         lineas.append("CUMPLE" if self.cumple else "NO CUMPLE")
         lineas += [f"Aviso: {a}" for a in self.avisos]
         return "\n".join(lineas)
@@ -210,9 +232,26 @@ def disenar_zapata(
                                                            opciones.recubrimiento),
         }
         avisos.append("Zapata rectangular: distribuir el acero corto según C.15.4.4.2 (ver banda).")
-    avisos.append("Pendiente: verificar longitud de desarrollo (C.15.6) y transferencia en la base de la columna (C.15.8).")
+    # Despiece: barras paralelas a B (cubren el lado B) y paralelas a L
+    m = materiales
+    rec = opciones.recubrimiento
+
+    def filas_direccion(marca, ref, lado, c, es_corta):
+        if banda and es_corta:
+            rb, re_ = banda["refuerzo_banda"], banda["refuerzo_exterior"]
+            return [despiece.fila_despiece(f"{marca}1", rb["n"], rb["barra"], lado, c, rec, m.fc, m.fy, m.lam),
+                    despiece.fila_despiece(f"{marca}2", 2 * re_["n"], re_["barra"], lado, c, rec, m.fc, m.fy, m.lam)]
+        return [despiece.fila_despiece(marca, ref["n"], ref["barra"], lado, c, rec, m.fc, m.fy, m.lam)]
+
+    filas = (filas_direccion("X", rx, B, columna.c1, B < L)
+             + filas_direccion("Y", ry, L, columna.c2, L < B))
+    cant = despiece.cantidades(filas, B, L, h)
+    if any(not f["anclaje"]["cumple"] for f in filas):
+        avisos.append("Anclaje insuficiente: usar barras de menor diámetro o aumentar la zapata.")
+    avisos.append("Pendiente: transferencia de fuerzas en la base de la columna (C.15.8).")
 
     return ResultadoZapata(B=B, L=L, h=h, d=d, planta=planta, combinacion=combinacion, qu=qu,
                            punzonamiento=pz, cortante_x=vx, cortante_y=vy,
                            flexion_x=fx, flexion_y=fy, refuerzo_x=rx, refuerzo_y=ry,
-                           banda=banda, geotecnia=geo, avisos=avisos)
+                           banda=banda, geotecnia=geo, despiece=filas, cantidades=cant,
+                           avisos=avisos)

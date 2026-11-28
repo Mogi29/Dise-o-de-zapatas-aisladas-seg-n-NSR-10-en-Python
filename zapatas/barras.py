@@ -15,6 +15,10 @@ BARRAS = {
 }
 
 
+# masa nominal por metro [kg/m] (NTC 2289)
+PESO_LINEAL = {"#4": 0.994, "#5": 1.552, "#6": 2.235, "#7": 3.042, "#8": 3.973}
+
+
 def separacion_maxima(h: float) -> float:
     """Separación máxima del refuerzo de flexión en losas y zapatas (C.10.5.4)."""
     return min(3 * h, 0.45)

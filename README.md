@@ -17,6 +17,8 @@ En una sola herramienta junta lo que normalmente se hace en hojas separadas: cap
 | Refuerzo mínimo y separación | 0.0018·b·h, s ≤ min(3h, 45 cm) | NSR-10 C.7.12, C.10.5.4 |
 | Zapatas rectangulares | Fracción 2/(β+1) en la banda central | NSR-10 C.15.4.4.2 |
 | Peralte mínimo | d ≥ 15 cm | NSR-10 C.15.7 |
+| Anclaje del refuerzo | Barra recta si ld cabe desde la cara de la columna; si no, gancho a 90° (ldh, extensión 12db) | NSR-10 C.12.2.2, C.12.5.2, C.7.1.2, C.15.6 |
+| Despiece y cantidades | Cartilla de hierros (marca, cantidad, longitud, forma, peso), kg de acero, m³ de concreto y cuantía | Masa nominal NTC 2289 |
 
 La altura `h` se busca automáticamente: es la mínima, en múltiplos de 5 cm, que cumple todos los chequeos.
 
@@ -54,6 +56,15 @@ Presión última (1.2D+1.6L): qu = 285.5 kPa
 Punzonamiento: Vu = 1035.5 kN, phiVc = 1236.7 kN (0.84)
 ...
 Refuerzo paralelo a B (x): 13 barras #4 cada 16 cm (As = 1677 mm2)
+...
+DESPIECE
+Marca  Cant.  Barra  Long. [m]          Forma  Peso [kg]
+--------------------------------------------------------
+X         13     #4       1.90          recta       24.6
+Y         13     #4       1.90          recta       24.6
+--------------------------------------------------------
+Acero: 49.1 kg | Concreto: 1.89 m3 | Cuantía: 26.0 kg/m3
+
 CUMPLE
 ```
 
@@ -73,7 +84,7 @@ Más casos en [`ejemplos/ejemplo_basico.py`](ejemplos/ejemplo_basico.py).
 streamlit run app.py
 ```
 
-Muestra la planta con el perímetro crítico de punzonamiento, la tabla de chequeos, el refuerzo y la memoria de cálculo.
+Muestra la planta con el perímetro crítico de punzonamiento, la tabla de chequeos, el refuerzo, el despiece con cantidades de obra y la memoria de cálculo.
 
 ## Validación
 
@@ -87,6 +98,8 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Acero a flexión, Mu = 200 kN·m, b = 1 m, d = 50 cm | As = 1086 mm² y φMn = Mu | Equilibrio de la sección |
 | Dimensiones con P = 1000 kN, q_adm = 250 kPa | B = 2.15 m | Cálculo manual |
 | Altura mínima | Con h − 5 cm falla algún chequeo | — |
+| Perímetro crítico, columna 40×40, d = 40 cm | b0 = 3.2 m (interna), 2.0 m (borde), 1.2 m (esquinera) | Geometría |
+| Longitud de desarrollo #4, f'c = 21, fy = 420 | ld = 554 mm, ldh = 279 mm | Cálculo manual |
 
 ```bash
 pytest -v
@@ -99,7 +112,8 @@ zapatas/
   geotecnia.py         capacidad portante
   dimensionamiento.py  dimensiones en planta y presiones de contacto
   concreto.py          punzonamiento, cortante, flexión, acero mínimo
-  barras.py            barras #4 a #8 y selección de separación
+  barras.py            barras #4 a #8, masa por metro y selección de separación
+  despiece.py          anclaje, cartilla de hierros y cantidades de obra
   diseno.py            flujo completo y memoria de cálculo
 tests/                 pruebas con pytest
 ejemplos/              scripts de ejemplo
@@ -112,13 +126,20 @@ app.py                 interfaz en Streamlit
 - Nivel freático profundo y carga sin inclinación en la capacidad portante.
 - Con momentos, la resultante debe quedar dentro del núcleo central (q_min ≥ 0). Para el diseño estructural se usa la presión última máxima como uniforme, lo que es conservador.
 - `d` es el promedio de las dos capas de refuerzo.
-- **Todavía no se verifican** la longitud de desarrollo (C.15.6), la transferencia de fuerzas en la base de la columna (C.15.8), los asentamientos ni las solicitaciones sísmicas o de vigas de amarre.
+- El diseño completo es para columna centrada (interna). El punzonamiento para columnas de borde y esquineras ya está disponible en `concreto.punzonamiento(..., posicion=...)`, sin la transferencia de momento por excentricidad del cortante (C.11.11.7); se integrará con las zapatas medianeras.
+- **Todavía no se verifican** la transferencia de fuerzas en la base de la columna (C.15.8), los asentamientos ni las solicitaciones sísmicas o de vigas de amarre.
 
 Esta herramienta es de apoyo académico y profesional. Los resultados deben ser revisados por un ingeniero responsable.
 
 ## Hoja de ruta
 
-- [ ] Longitud de desarrollo y ganchos
+- [x] Longitud de desarrollo y ganchos
+- [x] Despiece y cantidades de obra
+- [x] Punzonamiento para columnas de borde y esquineras
+- [ ] Modo revisión (verificar dimensiones dadas)
+- [ ] Presión con excentricidad grande (contacto parcial)
+- [ ] Cuadro de varias zapatas de un proyecto
+- [ ] Unidades tonf y kgf/cm²
 - [ ] Aplastamiento en la base de la columna
 - [ ] Asentamientos elásticos y por consolidación
 - [ ] Presión trapezoidal real en el diseño a flexión y cortante

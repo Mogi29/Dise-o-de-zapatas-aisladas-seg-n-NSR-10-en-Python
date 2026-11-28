@@ -77,7 +77,7 @@ with izq:
     ax.set_xlabel("x [m]")
     ax.set_ylabel("y [m]")
     ax.set_title("Vista en planta")
-    ax.legend(loc="upper right", fontsize=8)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2, fontsize=8, frameon=False)
     st.pyplot(fig)
 
 with der:
@@ -89,9 +89,9 @@ with der:
     ]
     st.table({
         "Chequeo": [f[0] for f in filas],
-        "Vu [kN]": [round(f[1]["Vu"], 1) for f in filas],
-        "phiVc [kN]": [round(f[1]["phiVc"], 1) for f in filas],
-        "Vu/phiVc": [round(f[1]["relacion"], 2) for f in filas],
+        "Vu [kN]": [f"{f[1]['Vu']:.1f}" for f in filas],
+        "phiVc [kN]": [f"{f[1]['phiVc']:.1f}" for f in filas],
+        "Vu/phiVc": [f"{f[1]['relacion']:.2f}" for f in filas],
     })
     st.subheader("Refuerzo")
     for nombre, rf in (("Paralelo a B (x)", r.refuerzo_x), ("Paralelo a L (y)", r.refuerzo_y)):
@@ -102,9 +102,9 @@ st.table({
     "Marca": [f["marca"] for f in r.despiece],
     "Cantidad": [f["cantidad"] for f in r.despiece],
     "Barra": [f["barra"] for f in r.despiece],
-    "Longitud [m]": [round(f["longitud"], 2) for f in r.despiece],
+    "Longitud [m]": [f"{f['longitud']:.2f}" for f in r.despiece],
     "Forma": [f["forma"] for f in r.despiece],
-    "Peso [kg]": [round(f["peso"], 1) for f in r.despiece],
+    "Peso [kg]": [f"{f['peso']:.1f}" for f in r.despiece],
 })
 k1, k2, k3 = st.columns(3)
 k1.metric("Acero [kg]", f"{r.cantidades['acero_kg']:.1f}")

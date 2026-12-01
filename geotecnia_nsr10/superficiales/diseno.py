@@ -7,6 +7,9 @@ Flujo:
    en una dirección y flexión controlada por tracción.
 4. Refuerzo en ambas direcciones, con distribución en banda para zapatas
    rectangulares.
+5. Con un perfil de suelo: asentamiento inmediato (si los estratos tienen E)
+   y por consolidación (si hay estratos con Cc), con la presión de servicio
+   q = P/(B L) + gamma_prom Df, y verificación contra opciones.asentamiento_max.
 
 Simplificación conservadora: cuando hay momentos, el diseño estructural usa
 la presión última máxima como si fuera uniforme en toda la zapata.
@@ -17,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
+from ..asentamientos import asentamiento_consolidacion, asentamiento_schmertmann
 from ..estructural import barras, concreto, despiece
 from ..suelo import PerfilSuelo
 from .capacidad import ParametrosSuelo, capacidad_portante, capacidad_portante_perfil
@@ -67,6 +71,7 @@ class Opciones:
     relacion_LB: float = 1.0  # L / B deseada
     h_inicial: float = 0.30
     barra_supuesta: str = "#5"
+    asentamiento_max: Optional[float] = None  # [m]; si se da, se verifica con el perfil
 
 
 @dataclass
@@ -90,11 +95,14 @@ class ResultadoZapata:
     despiece: list = field(default_factory=list)
     cantidades: Optional[dict] = None
     avisos: list = field(default_factory=list)
+    asentamientos: Optional[dict] = None
 
     @property
     def cumple(self) -> bool:
         chequeos = [self.punzonamiento, self.cortante_x, self.cortante_y,
                     self.flexion_x, self.flexion_y] + [f["anclaje"] for f in self.despiece]
+        if self.asentamientos and self.asentamientos["cumple"] is not None:
+            chequeos.append(self.asentamientos)
         return all(c["cumple"] for c in chequeos)
 
     def tabla_despiece(self) -> str:
@@ -127,6 +135,14 @@ class ResultadoZapata:
             )
             if "caso_nf" in g:
                 lineas.append(f"Nivel freático: {g['caso_nf']}")
+        if self.asentamientos:
+            a = self.asentamientos
+            partes = [f"{nombre} = {a[k]*1000:.1f} mm" for k, nombre in
+                      (("Se", "inmediato"), ("Sc", "consolidación")) if a[k] is not None]
+            limite = (f" <= {a['maximo']*1000:.0f} mm" if a["cumple"] else f" > {a['maximo']*1000:.0f} mm") \
+                if a["cumple"] is not None else ""
+            lineas.append(f"Asentamientos (q = {a['q']:.1f} kPa): " + ", ".join(partes)
+                          + f"; total = {a['total']*1000:.1f} mm{limite}")
         lineas += [
             f"Servicio: q_max = {self.planta['q_max']:.1f} kPa <= q_ef = {self.planta['q_ef']:.1f} kPa; "
             f"q_min = {self.planta['q_min']:.1f} kPa",
@@ -275,8 +291,35 @@ def disenar_zapata(
         avisos.append("Anclaje insuficiente: usar barras de menor diámetro o aumentar la zapata.")
     avisos.append("Pendiente: transferencia de fuerzas en la base de la columna (C.15.8).")
 
+    asent = None
+    if perfil is not None:
+        asent, avisos_asent = _asentamientos(perfil, P, B, L, opciones)
+        avisos += avisos_asent
+
     return ResultadoZapata(B=B, L=L, h=h, d=d, planta=planta, combinacion=combinacion, qu=qu,
                            punzonamiento=pz, cortante_x=vx, cortante_y=vy,
                            flexion_x=fx, flexion_y=fy, refuerzo_x=rx, refuerzo_y=ry,
                            banda=banda, geotecnia=geo, despiece=filas, cantidades=cant,
-                           avisos=avisos)
+                           avisos=avisos, asentamientos=asent)
+
+
+def _asentamientos(perfil: PerfilSuelo, P: float, B: float, L: float, op: Opciones):
+    """Asentamiento inmediato y por consolidación con la presión de servicio.
+    Devuelve (diccionario o None, lista de avisos)."""
+    q = P / (B * L) + op.gamma_prom * op.Df
+    avisos = []
+    Se = Sc = None
+    try:
+        Se = asentamiento_schmertmann(perfil, B, L, op.Df, q)["Se"]
+    except ValueError as e:
+        avisos.append(f"Asentamiento inmediato no calculado: {e}.")
+    if any(e.Cc is not None for e in perfil.estratos):
+        Sc = asentamiento_consolidacion(perfil, B, L, op.Df, q)["Sc"]
+    if Se is None and Sc is None:
+        return None, avisos
+    total = (Se or 0.0) + (Sc or 0.0)
+    cumple = None if op.asentamiento_max is None else total <= op.asentamiento_max + 1e-9
+    if cumple is False:
+        avisos.append("El asentamiento supera el máximo: aumentar B o mejorar el suelo.")
+    return {"q": q, "Se": Se, "Sc": Sc, "total": total, "maximo": op.asentamiento_max,
+            "cumple": cumple}, avisos

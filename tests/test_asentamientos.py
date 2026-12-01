@@ -154,6 +154,50 @@ def test_tiempo_consolidacion():
         factor_tiempo(1.0)
 
 
+# ---------------------------------------------------------------- en el diseño
+
+def _perfil_completo():
+    return PerfilSuelo(
+        [Estrato(2, 18, phi=30, E=25000, nombre="Arena"),
+         Estrato(4, 17, gamma_sat=18, Cc=0.3, e0=0.9, E=4000, nombre="Arcilla"),
+         Estrato(6, 20, E=80000, nombre="Grava")],
+        nivel_freatico=2,
+    )
+
+
+def test_asentamientos_en_el_diseno():
+    from geotecnia_nsr10.superficiales import Cargas, Columna, Opciones, disenar_zapata
+    perfil = _perfil_completo()
+    r = disenar_zapata(Cargas(600, 300), Columna(0.4, 0.4), perfil=perfil,
+                       opciones=Opciones(Df=1.0))
+    a = r.asentamientos
+    # presión de servicio: P/(B L) + gamma_prom * Df
+    assert a["q"] == pytest.approx(900 / (r.B * r.L) + 20 * 1.0)
+    assert a["Se"] == pytest.approx(asentamiento_schmertmann(perfil, r.B, r.L, 1.0, a["q"])["Se"])
+    assert a["Sc"] == pytest.approx(asentamiento_consolidacion(perfil, r.B, r.L, 1.0, a["q"])["Sc"])
+    assert a["total"] == pytest.approx(a["Se"] + a["Sc"])
+    assert a["cumple"] is None and r.cumple  # sin máximo no se verifica
+    assert "Asentamientos" in r.resumen()
+
+
+@pytest.mark.parametrize("maximo, cumple", [(0.05, False), (1.0, True)])
+def test_asentamiento_maximo(maximo, cumple):
+    from geotecnia_nsr10.superficiales import Cargas, Columna, Opciones, disenar_zapata
+    r = disenar_zapata(Cargas(600, 300), Columna(0.4, 0.4), perfil=_perfil_completo(),
+                       opciones=Opciones(Df=1.0, asentamiento_max=maximo))
+    assert r.asentamientos["cumple"] is cumple
+    assert r.cumple is cumple
+
+
+def test_perfil_sin_parametros_de_deformacion():
+    from geotecnia_nsr10.superficiales import Cargas, Columna, Opciones, disenar_zapata
+    perfil = PerfilSuelo([Estrato(10, 18, gamma_sat=20, phi=30)], nivel_freatico=2)
+    r = disenar_zapata(Cargas(600, 300), Columna(0.4, 0.4), perfil=perfil,
+                       opciones=Opciones(Df=1.0))
+    assert r.asentamientos is None
+    assert any("no calculado" in a for a in r.avisos)
+
+
 def test_estrato_compresible_necesita_e0():
     with pytest.raises(ValueError):
         Estrato(4, 18, Cc=0.3)

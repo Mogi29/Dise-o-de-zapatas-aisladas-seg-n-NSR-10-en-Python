@@ -229,7 +229,8 @@ app.py                 interfaz en Streamlit
 - Con momentos, la resultante debe quedar dentro del núcleo central (q_min ≥ 0). Para el diseño estructural se usa la presión última máxima como uniforme, lo que es conservador.
 - `d` es el promedio de las dos capas de refuerzo.
 - El diseño completo es para columna centrada (interna). El punzonamiento para columnas de borde y esquineras ya está disponible en `concreto.punzonamiento(..., posicion=...)`, sin la transferencia de momento por excentricidad del cortante (C.11.11.7); se integrará con las zapatas medianeras.
-- **Todavía no se verifican** la transferencia de fuerzas en la base de la columna (C.15.8), los asentamientos ni las solicitaciones sísmicas o de vigas de amarre.
+- Los asentamientos solo se calculan con `perfil=`: inmediato si los estratos de la zona de influencia tienen `E`, y por consolidación si hay estratos con `Cc`. Se usa la presión de servicio q = P/(B·L) + γ_prom·Df y se verifican contra `Opciones(asentamiento_max=...)` si se da. No hay asentamiento diferencial entre zapatas.
+- **Todavía no se verifican** la transferencia de fuerzas en la base de la columna (C.15.8) ni las solicitaciones sísmicas o de vigas de amarre.
 
 Esta herramienta es de apoyo académico y profesional. Los resultados deben ser revisados por un ingeniero responsable.
 
@@ -244,7 +245,7 @@ Esta herramienta es de apoyo académico y profesional. Los resultados deben ser 
 - [ ] Unidades tonf y kgf/cm²
 - [ ] Aplastamiento en la base de la columna
 - [x] Asentamientos elásticos (Schmertmann) y por consolidación, con tiempo
-- [ ] Asentamientos dentro del diseño de la zapata y en la app
+- [x] Asentamientos dentro del diseño de la zapata y en la app
 - [ ] Presión trapezoidal real en el diseño a flexión y cortante
 - [ ] Exportar la memoria de cálculo a PDF y la cartilla de hierros a Excel
 - [ ] Zapatas medianeras y combinadas

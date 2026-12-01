@@ -26,10 +26,18 @@ COLUMNAS = {
     "gamma_sat [kN/m3]": "gamma_sat",
     "c [kPa]": "c",
     "phi [°]": "phi",
+    "E [kPa]": "E",
+    "Cc": "Cc",
+    "Cr": "Cr",
+    "e0": "e0",
+    "OCR": "ocr",
 }
+# valor que toma cada atributo cuando la celda está vacía (gamma es obligatoria)
+VACIOS = {"nombre": "", "gamma_sat": None, "c": 0.0, "phi": 0.0, "E": None,
+          "Cc": None, "Cr": None, "e0": None, "ocr": 1.0}
 ESTRATOS_INICIALES = pd.DataFrame([
-    ["Relleno", 1.0, 17.0, None, 0.0, 0.0],
-    ["Arena", 9.0, 18.0, 20.0, 0.0, 30.0],
+    ["Relleno", 1.0, 17.0, None, 0.0, 0.0, None, None, None, None, None],
+    ["Arena", 9.0, 18.0, 20.0, 0.0, 30.0, 25000.0, None, None, None, None],
 ], columns=list(COLUMNAS))
 COLORES_ESTRATOS = ["#d9c9a3", "#c2b280", "#a3b18a", "#b5a28c", "#cdb4a0", "#9fa99a"]
 
@@ -44,9 +52,9 @@ def estratos_desde_tabla(tabla: pd.DataFrame) -> list[Estrato]:
         for columna, atributo in COLUMNAS.items():
             valor = fila[columna]
             if pd.isna(valor):
-                valor = {"nombre": "", "gamma_sat": None, "c": 0.0, "phi": 0.0}.get(atributo)
-                if valor is None and atributo == "gamma":
+                if atributo == "gamma":
                     raise ValueError("Cada estrato necesita un peso unitario gamma.")
+                valor = VACIOS[atributo]
             datos[atributo] = str(valor) if atributo == "nombre" else valor
         estratos.append(Estrato(**datos))
     return estratos
@@ -109,7 +117,7 @@ with st.sidebar:
 
     st.header("Suelo")
     modo = st.radio("Presión admisible", [MODO_Q_ADM, MODO_HOMOGENEO, MODO_PERFIL])
-    q_adm, suelo, nf, FS = None, None, None, 3.0
+    q_adm, suelo, nf, FS, s_max_mm = None, None, None, 3.0, 0.0
     if modo == MODO_Q_ADM:
         q_adm = st.number_input("q_adm [kPa]", 10.0, value=250.0, step=10.0)
     elif modo == MODO_HOMOGENEO:
@@ -124,6 +132,8 @@ with st.sidebar:
         if st.checkbox("Hay nivel freático", value=True):
             nf = st.number_input("Profundidad del nivel freático [m]", 0.0, value=2.5, step=0.1)
         FS = st.number_input("Factor de seguridad", 1.5, value=3.0)
+        s_max_mm = st.number_input("Asentamiento máximo [mm] (0 = no verificar)", 0.0, value=25.0,
+                                   step=5.0)
     Df = st.number_input("Profundidad de desplante Df [m]", 0.5, value=1.5, step=0.1)
     rel = st.number_input("Relación L/B deseada", 1.0, 3.0, value=1.0, step=0.1)
 
@@ -136,7 +146,9 @@ if modo == MODO_PERFIL:
     st.subheader("Perfil de suelo")
     st.caption("Estratos de arriba hacia abajo. gamma se usa sobre el nivel freático y gamma_sat "
                "debajo de él; si gamma_sat queda vacío se usa gamma. Agregue filas al final de la tabla. "
-               "El perfil debe llegar al menos hasta Df + B.")
+               "El perfil debe llegar al menos hasta Df + B. Para asentamientos: E en los estratos "
+               "dentro de 2B a 4B bajo la base (inmediato) y Cc, e0 (y Cr, OCR si es "
+               "sobreconsolidado) en los estratos compresibles.")
     tabla = st.data_editor(
         ESTRATOS_INICIALES, num_rows="dynamic", hide_index=True, width="stretch", key="estratos",
         column_config={
@@ -145,6 +157,11 @@ if modo == MODO_PERFIL:
             "gamma_sat [kN/m3]": st.column_config.NumberColumn(min_value=5.0, max_value=30.0, step=0.5),
             "c [kPa]": st.column_config.NumberColumn(min_value=0.0, step=5.0),
             "phi [°]": st.column_config.NumberColumn(min_value=0.0, max_value=45.0, step=1.0),
+            "E [kPa]": st.column_config.NumberColumn(min_value=100.0, step=1000.0, format="%.0f"),
+            "Cc": st.column_config.NumberColumn(min_value=0.0, max_value=3.0, step=0.01),
+            "Cr": st.column_config.NumberColumn(min_value=0.0, max_value=1.0, step=0.01),
+            "e0": st.column_config.NumberColumn(min_value=0.1, max_value=5.0, step=0.05),
+            "OCR": st.column_config.NumberColumn(min_value=1.0, step=0.1),
         },
     )
     try:
@@ -158,7 +175,8 @@ try:
         Cargas(PD, PL, MxD, MxL, MyD, MyL), Columna(c1, c2),
         q_adm=q_adm, suelo=suelo, perfil=perfil, FS=FS,
         materiales=Materiales(fc=fc, fy=fy),
-        opciones=Opciones(Df=Df, relacion_LB=rel),
+        opciones=Opciones(Df=Df, relacion_LB=rel,
+                          asentamiento_max=s_max_mm / 1000 if s_max_mm > 0 else None),
     )
 except ValueError as e:
     st.error(str(e))
@@ -182,6 +200,18 @@ if r.geotecnia:
         st.info(f"Estrato de apoyo: {g['estrato'] or 'sin nombre'}. Nivel freático: {g['caso_nf']}.")
     for aviso in g.get("avisos", []):
         st.warning(aviso)
+    if r.asentamientos:
+        a = r.asentamientos
+        st.subheader("Asentamientos")
+        s1, s2, s3, s4 = st.columns(4)
+        s1.metric("Presión de servicio [kPa]", f"{a['q']:.1f}")
+        s2.metric("Inmediato [mm]", f"{a['Se']*1000:.1f}" if a["Se"] is not None else "-")
+        s3.metric("Consolidación [mm]", f"{a['Sc']*1000:.1f}" if a["Sc"] is not None else "-")
+        estado = "" if a["cumple"] is None else (" (cumple)" if a["cumple"] else " (no cumple)")
+        s4.metric("Total [mm]" + estado, f"{a['total']*1000:.1f}")
+    for aviso in r.avisos:
+        if aviso.startswith(("Asentamiento", "El asentamiento")):
+            st.warning(aviso)
     if perfil is not None:
         st.pyplot(dibujar_perfil(perfil, Df, min(r.B, r.L)))
 

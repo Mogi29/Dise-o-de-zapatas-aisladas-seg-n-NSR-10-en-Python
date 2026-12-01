@@ -195,6 +195,8 @@ Muestra la planta con el perímetro crítico de punzonamiento, la tabla de chequ
 
 La presión admisible se puede ingresar de tres formas: dada por el estudio de suelos, calculada con un suelo homogéneo (c, φ, γ) o calculada con un **perfil de suelo**. En este último modo los estratos se editan en una tabla (se pueden agregar filas), se indica el nivel freático y la app muestra la capacidad portante, el caso de nivel freático, la columna estratigráfica con la zapata y los diagramas de esfuerzo total, presión de poros y esfuerzo efectivo.
 
+La página **Taludes** (menú lateral) analiza un talud con perfil de estratos horizontales y nivel freático: busca el círculo crítico con Bishop simplificado o Fellenius, compara el FS con el mínimo requerido, muestra el FS de los dos métodos sobre el mismo círculo y dibuja los estratos, el nivel freático, las dovelas y la superficie de falla.
+
 ## Validación
 
 Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
@@ -256,7 +258,9 @@ geotecnia_nsr10/
     despiece.py          anclaje, cartilla de hierros y cantidades de obra
 tests/                   pruebas con pytest
 ejemplos/              scripts de ejemplo
-app.py                 interfaz en Streamlit
+app.py                 interfaz en Streamlit (zapatas)
+pages/2_Taludes.py     página de estabilidad de taludes
+utilidades_app.py      tabla de estratos y colores comunes a las páginas
 ```
 
 ## Supuestos y limitaciones
@@ -298,7 +302,8 @@ Módulos geotécnicos planeados, en orden:
 - [ ] Ensayos de campo: CPT (Robertson)
 - [x] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
 - [x] Estabilidad de taludes (Fellenius, Bishop simplificado, círculo crítico)
-- [ ] Taludes: nivel freático inclinado, sobrecargas, sismo pseudoestático y app
+- [x] Taludes en la app (círculo crítico dibujado)
+- [ ] Taludes: nivel freático inclinado, sobrecargas y sismo pseudoestático
 - [ ] Capacidad de pilotes
 - [ ] Potencial de licuación (NSR-10 Título H)
 

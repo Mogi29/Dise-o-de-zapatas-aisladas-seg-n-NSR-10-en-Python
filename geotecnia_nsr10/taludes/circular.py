@@ -234,5 +234,6 @@ def buscar_circulo_critico(talud: Talud, metodo: str = "bishop", divisiones: int
         c = mejor[1]
         x_min, x_max = c.xc - 2 * dx, c.xc + 2 * dx
         y_min, y_max = max(c.yc - 2 * dy, 0.25 * H), c.yc + 2 * dy
-    fs, circ = mejor
-    return {"FS": fs, "circulo": circ, "metodo": metodo, "limites": _limites(talud, circ)}
+    # FS final con el número de dovelas por defecto (la búsqueda usa n por velocidad)
+    circ = mejor[1]
+    return {"FS": funcion(talud, circ), "circulo": circ, "metodo": metodo, "limites": _limites(talud, circ)}

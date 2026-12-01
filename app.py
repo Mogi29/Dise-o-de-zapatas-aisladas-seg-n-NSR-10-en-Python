@@ -1,6 +1,7 @@
-"""Interfaz web para el diseño de zapatas aisladas.
+"""Interfaz web: página principal, diseño de zapatas aisladas.
 
 Ejecutar:  streamlit run app.py
+Las demás páginas (por ejemplo, taludes) están en la carpeta pages/.
 """
 
 import matplotlib.pyplot as plt
@@ -8,8 +9,9 @@ from matplotlib.patches import Rectangle
 import pandas as pd
 import streamlit as st
 
-from geotecnia_nsr10.suelo import Estrato, PerfilSuelo
+from geotecnia_nsr10.suelo import PerfilSuelo
 from geotecnia_nsr10.superficiales import Cargas, Columna, Materiales, Opciones, ParametrosSuelo, disenar_zapata
+from utilidades_app import COLORES_ESTRATOS, COLUMNAS, estratos_desde_tabla
 
 st.set_page_config(page_title="Zapatas NSR-10", layout="wide")
 st.title("Diseño de zapatas aisladas (NSR-10)")
@@ -18,46 +20,10 @@ MODO_Q_ADM = "Dada por el estudio de suelos"
 MODO_HOMOGENEO = "Suelo homogéneo (c, phi, gamma)"
 MODO_PERFIL = "Perfil de suelo con nivel freático"
 
-# Columnas de la tabla de estratos: (nombre en la tabla, atributo de Estrato)
-COLUMNAS = {
-    "Nombre": "nombre",
-    "Espesor [m]": "espesor",
-    "gamma [kN/m3]": "gamma",
-    "gamma_sat [kN/m3]": "gamma_sat",
-    "c [kPa]": "c",
-    "phi [°]": "phi",
-    "E [kPa]": "E",
-    "Cc": "Cc",
-    "Cr": "Cr",
-    "e0": "e0",
-    "OCR": "ocr",
-}
-# valor que toma cada atributo cuando la celda está vacía (gamma es obligatoria)
-VACIOS = {"nombre": "", "gamma_sat": None, "c": 0.0, "phi": 0.0, "E": None,
-          "Cc": None, "Cr": None, "e0": None, "ocr": 1.0}
 ESTRATOS_INICIALES = pd.DataFrame([
     ["Relleno", 1.0, 17.0, None, 0.0, 0.0, None, None, None, None, None],
     ["Arena", 9.0, 18.0, 20.0, 0.0, 30.0, 25000.0, None, None, None, None],
 ], columns=list(COLUMNAS))
-COLORES_ESTRATOS = ["#d9c9a3", "#c2b280", "#a3b18a", "#b5a28c", "#cdb4a0", "#9fa99a"]
-
-
-def estratos_desde_tabla(tabla: pd.DataFrame) -> list[Estrato]:
-    """Convierte las filas de la tabla en estratos. Ignora las filas sin espesor."""
-    estratos = []
-    for fila in tabla.to_dict("records"):
-        if pd.isna(fila["Espesor [m]"]):
-            continue
-        datos = {}
-        for columna, atributo in COLUMNAS.items():
-            valor = fila[columna]
-            if pd.isna(valor):
-                if atributo == "gamma":
-                    raise ValueError("Cada estrato necesita un peso unitario gamma.")
-                valor = VACIOS[atributo]
-            datos[atributo] = str(valor) if atributo == "nombre" else valor
-        estratos.append(Estrato(**datos))
-    return estratos
 
 
 def dibujar_perfil(perfil: PerfilSuelo, Df: float, B: float):

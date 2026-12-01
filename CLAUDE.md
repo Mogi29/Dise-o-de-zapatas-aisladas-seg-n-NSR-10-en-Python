@@ -1,4 +1,4 @@
-# Contexto del proyecto: geotecnia-nsr10
+﻿# Contexto del proyecto: geotecnia-nsr10
 
 Librería en Python para el diseño geotécnico según la **NSR-10**, organizada por módulos que comparten la misma descripción del suelo, con interfaz web en Streamlit. Es un proyecto de portafolio en GitHub.
 
@@ -56,6 +56,8 @@ tests/                   test_perfil, test_capacidad, test_capacidad_perfil, tes
                          test_diseno, test_spt, test_asentamientos, test_empujes, test_taludes
 ejemplos/                ejemplo_basico.py (q_adm dada y suelo homogéneo), ejemplo_perfil.py (perfil y zapata con NF)
 app.py                   interfaz Streamlit (zapatas; modo perfil con tabla de estratos y asentamientos)
+pages/2_Taludes.py       página de taludes: búsqueda del círculo crítico (cacheada) y dibujo
+utilidades_app.py        COLUMNAS, estratos_desde_tabla, COLORES_ESTRATOS (comunes a las páginas)
 .github/workflows/       pruebas.yml (CI)
 ```
 
@@ -117,7 +119,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 | Empuje activo arena φ = 30°, γ = 18, H = 6 (seca / NF a 3 m, γsat = 20) | 108 kN/m a 2.00 m / 140.43 kN/m a 1.769 m |
 | Empuje activo arcilla c = 10, H = 6 | 215.11 kN/m a 1.630 m |
 | Coulomb φ = 30°, δ = 20° / Mononobe-Okabe φ = 30°, kh = 0.2 | 0.2973 / 0.4733 |
-| Taludes φ = 0, c = 50, γ = 18, H = 10: β = 90° / 75° / 60° | m = 0.2610 / 0.2192 / 0.1907 (Taylor: 0.261 / 0.219 / 0.191) |
+| Taludes φ = 0, c = 50, γ = 18, H = 10: β = 90° / 75° / 60° | m = 0.2610 / 0.2192 / 0.1906 (Taylor: 0.261 / 0.219 / 0.191) |
 | Arena seca φ = 30°, β = 26.57° | FS = 1.1545 (talud infinito 1.1547) |
 
 **Pendiente de validar contra un ejemplo resuelto de un libro** (Das, *Principios de ingeniería de cimentaciones*): todavía no hay copia del libro en `../libros`.
@@ -147,13 +149,14 @@ Fluent Python (Ramalho), Numerical Methods in Engineering with Python 3 (Kiusala
 17. Módulo de empujes: Rankine, Coulomb y Mononobe-Okabe
 18. Módulo de taludes: Fellenius, Bishop y búsqueda del círculo crítico
 19. CLAUDE.md: estado después de SPT, asentamientos, empujes y taludes
+20. App: página de estabilidad de taludes
 
 ## Pendientes, en orden sugerido
 
 1. **Validar contra un ejercicio resuelto** (Das, McCormac, Nilson) o una zapata real del usuario. Agregarlo como prueba y como fila en la tabla de validación del README.
 2. **Muros de contención (`muros/`):** gravedad y voladizo; volcamiento, deslizamiento, capacidad portante (usa `empujes/` y `superficiales/capacidad`) y diseño estructural del vástago y la base (usa `estructural/`).
-3. **Taludes en la app** (página propia de Streamlit con el dibujo del círculo crítico), sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon).
-4. **App con varias páginas:** una por módulo (zapatas, SPT, asentamientos, empujes, taludes).
+3. **Taludes:** sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon). La página de la app ya existe.
+4. **Más páginas en la app** (`pages/`): SPT, asentamientos, empujes, muros. Usar `utilidades_app.py` para la tabla de estratos.
 5. **Demo en Streamlit Community Cloud** (share.streamlit.io). El usuario conecta su cuenta.
 6. **Pilotes** y **licuación** (Idriss y Boulanger con SPT, NSR-10 Título H; usa `ensayos/`).
 7. **CPT** (Robertson) en `ensayos/`.

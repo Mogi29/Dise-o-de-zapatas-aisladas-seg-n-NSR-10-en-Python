@@ -20,6 +20,7 @@ El primer módulo, ya completo, es el diseño geotécnico y estructural de **zap
 | Tiempo de consolidación | Tv(U) y U(Tv) (serie exacta) | Terzaghi |
 | Coeficientes de empuje | Reposo (Jaky, con OCR), Rankine (relleno horizontal e inclinado), Coulomb, Mononobe-Okabe | Das, presión lateral de tierras |
 | Diagrama de empuje | Rankine activo o pasivo sobre el perfil, con cohesión, nivel freático y sobrecarga; empuje total y brazo | Das, presión lateral de tierras |
+| Estabilidad de taludes | Dovelas con Fellenius y Bishop simplificado, arco exacto en la base, presión de poros; búsqueda del círculo crítico en malla refinada (círculos de pie, de cara y de base) | Das, estabilidad de taludes |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
@@ -171,6 +172,19 @@ ka_coulomb(phi=30, delta=20)                 # 0.2973
 empuje_mononobe_okabe(gamma=18, H=5, phi=30, kh=0.2)   # PAE, Pa y el incremento sísmico
 ```
 
+### Estabilidad de taludes
+
+El perfil se mide desde la corona; el pie está en (0, 0) y la masa desliza hacia la izquierda.
+
+```python
+from geotecnia_nsr10.taludes import Talud, buscar_circulo_critico
+
+talud = Talud(H=10, beta=30, perfil=PerfilSuelo(
+    [Estrato(30, 18, gamma_sat=20, c=10, phi=25)], nivel_freatico=12))
+r = buscar_circulo_critico(talud, metodo="bishop")
+r["FS"], r["circulo"]          # factor de seguridad y círculo crítico (xc, yc, R)
+```
+
 ### Interfaz web
 
 ```bash
@@ -207,6 +221,9 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Empuje activo, arena φ = 30°, H = 6 m (seca / NF a 3 m) | 108 kN/m a 2.00 m / 140.43 kN/m a 1.77 m | Cálculo manual |
 | Empuje activo, arcilla c = 10 kPa, H = 6 m | 215.11 kN/m (zona de tracción z0 = 1.11 m) | Cálculo manual |
 | Coulomb φ = 30°, δ = 20° / Mononobe-Okabe φ = 30°, kh = 0.2 | Ka = 0.2973 / KAE = 0.4733 | Cálculo manual |
+| Talud en arcilla φ = 0, círculo crítico, β = 90° / 60° | m = c/(F γ H) = 0.261 / 0.191 (diferencia < 1 %) | Número de estabilidad de Taylor (1937) |
+| Talud en arena seca φ = 30°, β = 26.57° | FS = 1.1545 (talud infinito: 1.1547) | tan φ / tan β |
+| Círculo fijo con φ = 0 | FS de las dovelas = FS exacto por integración del área | Integración independiente |
 
 ```bash
 pytest -v
@@ -227,6 +244,8 @@ geotecnia_nsr10/
   empujes/
     coeficientes.py      K0, Rankine, Coulomb, Mononobe-Okabe
     presiones.py         diagrama de presión lateral y empuje sobre el perfil
+  taludes/
+    circular.py          dovelas, Fellenius, Bishop y búsqueda del círculo crítico
   superficiales/         cimentaciones superficiales
     capacidad.py         capacidad portante
     dimensionamiento.py  dimensiones en planta y presiones de contacto
@@ -278,7 +297,8 @@ Módulos geotécnicos planeados, en orden:
 - [x] Ensayos de campo: correcciones y correlaciones de SPT
 - [ ] Ensayos de campo: CPT (Robertson)
 - [x] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
-- [ ] Estabilidad de taludes (Fellenius, Bishop simplificado)
+- [x] Estabilidad de taludes (Fellenius, Bishop simplificado, círculo crítico)
+- [ ] Taludes: nivel freático inclinado, sobrecargas, sismo pseudoestático y app
 - [ ] Capacidad de pilotes
 - [ ] Potencial de licuación (NSR-10 Título H)
 

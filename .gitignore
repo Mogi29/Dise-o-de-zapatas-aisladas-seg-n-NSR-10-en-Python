@@ -7,3 +7,6 @@ dist/
 .venv/
 venv/
 .streamlit/secrets.toml
+
+# Notas personales para Claude Code
+CLAUDE.local.md

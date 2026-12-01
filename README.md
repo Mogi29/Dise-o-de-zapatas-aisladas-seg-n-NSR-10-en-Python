@@ -1,5 +1,7 @@
 # geotecnia-nsr10
 
+[![Pruebas](https://github.com/Mogi29/geotecnia-nsr10/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Mogi29/geotecnia-nsr10/actions/workflows/pruebas.yml)
+
 Librería en Python para el **diseño geotécnico** según la **NSR-10**, con interfaz web en Streamlit. Se organiza por módulos que comparten la misma descripción del suelo: cimentaciones superficiales, asentamientos, empujes, muros, taludes, pilotes y licuación.
 
 El primer módulo, ya completo, es el diseño geotécnico y estructural de **zapatas aisladas** de concreto reforzado (Título C). En una sola herramienta junta lo que normalmente se hace en hojas separadas: capacidad portante del suelo, dimensionamiento en planta, chequeos de cortante y flexión, y selección del refuerzo.

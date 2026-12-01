@@ -14,6 +14,10 @@ El primer módulo, ya completo, es el diseño geotécnico y estructural de **zap
 | Nivel freático en la capacidad | Sobrecarga q = σ'(Df) y γ efectivo promedio entre Df y Df + B, que reproduce los tres casos de Das | Das, cap. 3 |
 | SPT: correcciones | N60 por energía, perforación, muestreador y longitud de barras; (N1)60 con CN de Liao y Whitman (≤ 1.7) | Skempton (1986), Youd et al. (2001) |
 | SPT: correlaciones | φ (Hatanaka y Uchida), Dr (Skempton), su (Stroud), Es de arenas (Kulhawy y Mayne) | Ver `ensayos/spt.py` |
+| Incremento de esfuerzo | Boussinesq integrado sobre el rectángulo (Newmark) en cualquier punto, y método 2:1 | Das, esfuerzos en una masa de suelo |
+| Asentamiento inmediato | Schmertmann (1978) con E por estrato, C1, C2 y diagrama Iz para L/B entre 1 y 10 | Das, asentamientos |
+| Consolidación primaria | Arcillas NC y OC (OCR) por subcapas, con Δσ de Boussinesq bajo el centro | Terzaghi; Das, consolidación |
+| Tiempo de consolidación | Tv(U) y U(Tv) (serie exacta) | Terzaghi |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
@@ -137,6 +141,24 @@ print(sondeo.resumen())
 sondeo.promedio("N60", 1.0, 4.0)   # N60 promedio entre 1 y 4 m
 ```
 
+### Asentamientos
+
+Los estratos aceptan parámetros de deformación opcionales: `E` (asentamiento inmediato) y `Cc`, `Cr`, `e0`, `ocr`, `cv` (consolidación).
+
+```python
+from geotecnia_nsr10.asentamientos import (asentamiento_consolidacion, asentamiento_schmertmann,
+                                           tiempo_consolidacion)
+
+perfil = PerfilSuelo(
+    [Estrato(2, 18, phi=30, E=25000, nombre="Arena"),
+     Estrato(4, 17, gamma_sat=18, Cc=0.3, Cr=0.05, e0=0.9, ocr=1.5, nombre="Arcilla"),
+     Estrato(4, 20, E=80000, nombre="Grava")],
+    nivel_freatico=2,
+)
+asentamiento_consolidacion(perfil, B=2, L=2, Df=1, q=150)["Sc"]   # m, bajo el centro
+tiempo_consolidacion(U=0.9, Hdr=2, cv=1.5)                         # años
+```
+
 ### Interfaz web
 
 ```bash
@@ -166,6 +188,10 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Arena φ = 30°, zapata 2×2, Df = 1 m, NF profundo / a 2 m / a 0.5 m | qu = 839.8 / 787.3 / 605.1 kPa | Casos III, II y I de Das, cálculo manual |
 | Arcilla c = 50 kPa bajo el NF, relleno de 1 m, zapata 2×2 | qu = 385.4 kPa | Cálculo manual |
 | SPT: N = 20, Er = 45 %, barras de 5 m, σ' = 50 kPa | N60 = 12.75, (N1)60 = 18.03, φ = 38.99° | Cálculo manual |
+| Factor de influencia bajo la esquina, m = n = 1 / m = 2, n = 1 / m = n = 0.5 | 0.1752 / 0.1999 / 0.0840 | Tabla de Newmark |
+| Schmertmann: zapata 2×2, Df = 1, q = 200 kPa, E = 20 MPa | Se = 12.97 mm | Cálculo manual (área del diagrama Iz) |
+| Consolidación NC: H = 4 m, Cc = 0.3, e0 = 0.9, σ'0 = 60, Δσ = 40 kPa | S = 140.1 mm (OC con σ'p = 80: 74.4 mm) | Cálculo manual |
+| Factor tiempo para U = 50 % y 90 % | Tv = 0.197 y 0.848 | Valores clásicos de Terzaghi |
 
 ```bash
 pytest -v
@@ -179,6 +205,10 @@ geotecnia_nsr10/
     perfil.py            estratos, nivel freático, esfuerzos totales y efectivos
   ensayos/
     spt.py               correcciones del SPT y correlaciones
+  asentamientos/
+    esfuerzos.py         incremento de esfuerzo (Boussinesq y 2:1)
+    inmediato.py         Schmertmann
+    consolidacion.py     consolidación primaria y tiempo
   superficiales/         cimentaciones superficiales
     capacidad.py         capacidad portante
     dimensionamiento.py  dimensiones en planta y presiones de contacto
@@ -213,7 +243,8 @@ Esta herramienta es de apoyo académico y profesional. Los resultados deben ser 
 - [ ] Cuadro de varias zapatas de un proyecto
 - [ ] Unidades tonf y kgf/cm²
 - [ ] Aplastamiento en la base de la columna
-- [ ] Asentamientos elásticos y por consolidación
+- [x] Asentamientos elásticos (Schmertmann) y por consolidación, con tiempo
+- [ ] Asentamientos dentro del diseño de la zapata y en la app
 - [ ] Presión trapezoidal real en el diseño a flexión y cortante
 - [ ] Exportar la memoria de cálculo a PDF y la cartilla de hierros a Excel
 - [ ] Zapatas medianeras y combinadas

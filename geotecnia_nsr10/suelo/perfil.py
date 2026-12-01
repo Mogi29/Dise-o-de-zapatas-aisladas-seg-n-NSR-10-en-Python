@@ -35,6 +35,13 @@ class Estrato:
     gamma_sat: peso unitario saturado, usado debajo del nivel freático.
         Si no se da, se usa gamma.
     c, phi: parámetros de resistencia (cohesión en kPa, fricción en grados).
+
+    Parámetros de deformación (opcionales, para asentamientos):
+    E: módulo de elasticidad [kPa] (asentamiento inmediato, Schmertmann).
+    Cc, Cr, e0: índices de compresión y recompresión y relación de vacíos
+        inicial. Un estrato con Cc se considera compresible (consolidación).
+    ocr: relación de sobreconsolidación sigma'_p / sigma'_v0 (1 = NC).
+    cv: coeficiente de consolidación [m2/año].
     """
 
     espesor: float
@@ -43,12 +50,24 @@ class Estrato:
     c: float = 0.0
     phi: float = 0.0
     nombre: str = ""
+    E: Optional[float] = None
+    Cc: Optional[float] = None
+    Cr: Optional[float] = None
+    e0: Optional[float] = None
+    ocr: float = 1.0
+    cv: Optional[float] = None
 
     def __post_init__(self):
         if self.espesor <= 0:
             raise ValueError("El espesor del estrato debe ser mayor que cero.")
         if self.gamma <= 0 or (self.gamma_sat is not None and self.gamma_sat <= 0):
             raise ValueError("Los pesos unitarios deben ser mayores que cero.")
+        if self.E is not None and self.E <= 0:
+            raise ValueError("El módulo E debe ser mayor que cero.")
+        if self.Cc is not None and (self.e0 is None or self.e0 <= 0):
+            raise ValueError("Un estrato con Cc necesita la relación de vacíos e0.")
+        if self.ocr < 1:
+            raise ValueError("OCR debe ser mayor o igual a 1.")
 
     @property
     def gamma_bajo_nf(self) -> float:

@@ -9,6 +9,7 @@ El primer módulo, ya completo, es el diseño geotécnico y estructural de **zap
 | Etapa | Método | Referencia |
 |---|---|---|
 | Capacidad portante | Ecuación general de Meyerhof, factores de De Beer (forma) y Hansen (profundidad), Nγ de Vesić | Das, cap. 3 |
+| Nivel freático en la capacidad | Sobrecarga q = σ'(Df) y γ efectivo promedio entre Df y Df + B, que reproduce los tres casos de Das | Das, cap. 3 |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
@@ -76,6 +77,20 @@ r = disenar_zapata(Cargas(500, 250), Columna(0.5, 0.3),
                    suelo=ParametrosSuelo(c=10, phi=28, gamma=18, FS=3))
 ```
 
+Si hay nivel freático o varios estratos, pasa un perfil de suelo (ver la sección siguiente). La capacidad portante usa el estrato de apoyo y el nivel freático:
+
+```python
+from geotecnia_nsr10.suelo import Estrato, PerfilSuelo
+arena = PerfilSuelo([Estrato(10.0, gamma=18, gamma_sat=20, phi=30)], nivel_freatico=2.0)
+r = disenar_zapata(Cargas(600, 300), Columna(0.4, 0.4), perfil=arena, FS=3,
+                   opciones=Opciones(Df=1.0))
+```
+
+```
+Capacidad portante: q = 18.0 kPa, gamma_eq = 14.20 kN/m3, q_ult = 785.8 kPa, q_adm = 261.9 kPa (FS = 3)
+Nivel freático: NF a 1.00 m bajo la base, menos que B (caso II)
+```
+
 Más casos en [`ejemplos/ejemplo_basico.py`](ejemplos/ejemplo_basico.py).
 
 ### Perfil de suelo
@@ -130,6 +145,8 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Longitud de desarrollo #4, f'c = 21, fy = 420 | ld = 554 mm, ldh = 279 mm | Cálculo manual |
 | Perfil de 3 estratos con NF a 3 m, esfuerzos a 12 m | σ = 216.5 kPa, u = 88.29 kPa, σ' = 128.21 kPa | Cálculo manual |
 | Nivel freático dentro de un estrato (NF a 2 m, z = 5 m) | σ = 94.0 kPa, σ' = 64.57 kPa | Cálculo manual |
+| Arena φ = 30°, zapata 2×2, Df = 1 m, NF profundo / a 2 m / a 0.5 m | qu = 839.8 / 787.3 / 605.1 kPa | Casos III, II y I de Das, cálculo manual |
+| Arcilla c = 50 kPa bajo el NF, relleno de 1 m, zapata 2×2 | qu = 385.4 kPa | Cálculo manual |
 
 ```bash
 pytest -v
@@ -157,7 +174,7 @@ app.py                 interfaz en Streamlit
 ## Supuestos y limitaciones
 
 - Zapata aislada rectangular, columna rectangular centrada, concreto de peso normal.
-- Nivel freático profundo y carga sin inclinación en la capacidad portante.
+- Carga sin inclinación en la capacidad portante. Con `ParametrosSuelo` se supone suelo homogéneo y nivel freático profundo; con `PerfilSuelo` se tienen en cuenta el nivel freático y el estrato de apoyo, pero si hay un cambio de estrato entre Df y Df + B solo se emite un aviso (no se aplica Meyerhof y Hanna).
 - Con momentos, la resultante debe quedar dentro del núcleo central (q_min ≥ 0). Para el diseño estructural se usa la presión última máxima como uniforme, lo que es conservador.
 - `d` es el promedio de las dos capas de refuerzo.
 - El diseño completo es para columna centrada (interna). El punzonamiento para columnas de borde y esquineras ya está disponible en `concreto.punzonamiento(..., posicion=...)`, sin la transferencia de momento por excentricidad del cortante (C.11.11.7); se integrará con las zapatas medianeras.
@@ -184,7 +201,9 @@ Esta herramienta es de apoyo académico y profesional. Los resultados deben ser 
 Módulos geotécnicos planeados, en orden:
 
 - [x] Perfil de suelo común (estratos, nivel freático, esfuerzos efectivos)
-- [ ] Usar el perfil de suelo en la capacidad portante (nivel freático y estratos bajo la zapata)
+- [x] Usar el perfil de suelo en la capacidad portante (nivel freático y estrato de apoyo)
+- [ ] Capacidad portante en suelos estratificados (Meyerhof y Hanna)
+- [ ] Perfil de suelo en la app
 - [ ] Ensayos de campo: correcciones y correlaciones de SPT y CPT
 - [ ] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
 - [ ] Estabilidad de taludes (Fellenius, Bishop simplificado)

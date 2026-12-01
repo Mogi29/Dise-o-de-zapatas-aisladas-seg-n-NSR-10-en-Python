@@ -18,7 +18,8 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from ..estructural import barras, concreto, despiece
-from .capacidad import ParametrosSuelo, capacidad_portante
+from ..suelo import PerfilSuelo
+from .capacidad import ParametrosSuelo, capacidad_portante, capacidad_portante_perfil
 from .dimensionamiento import dimensionar_planta, presiones
 
 
@@ -117,6 +118,16 @@ class ResultadoZapata:
         lineas = [
             "ZAPATA AISLADA - NSR-10",
             f"Dimensiones: B = {self.B:.2f} m, L = {self.L:.2f} m, h = {self.h:.2f} m (d = {self.d:.3f} m)",
+        ]
+        if self.geotecnia:
+            g = self.geotecnia
+            lineas.append(
+                f"Capacidad portante: q = {g['q']:.1f} kPa, gamma_eq = {g['gamma_eq']:.2f} kN/m3, "
+                f"q_ult = {g['qu']:.1f} kPa, q_adm = {g['q_adm']:.1f} kPa (FS = {g['FS']:g})"
+            )
+            if "caso_nf" in g:
+                lineas.append(f"Nivel freático: {g['caso_nf']}")
+        lineas += [
             f"Servicio: q_max = {self.planta['q_max']:.1f} kPa <= q_ef = {self.planta['q_ef']:.1f} kPa; "
             f"q_min = {self.planta['q_min']:.1f} kPa",
             f"Presión última ({self.combinacion}): qu = {self.qu:.1f} kPa",
@@ -174,12 +185,26 @@ def disenar_zapata(
     materiales: Materiales = Materiales(),
     opciones: Opciones = Opciones(),
     h_max: float = 2.0,
+    perfil: Optional[PerfilSuelo] = None,
+    FS: float = 3.0,
 ) -> ResultadoZapata:
-    """Diseña la zapata. Indique `q_adm` [kPa] o `suelo` (parámetros de resistencia)."""
+    """Diseña la zapata. Indique solo una de estas tres opciones:
+    - `q_adm` [kPa], dada por el estudio de suelos;
+    - `suelo` (ParametrosSuelo), suelo homogéneo con NF profundo;
+    - `perfil` (PerfilSuelo), estratos y nivel freático, con factor de seguridad `FS`.
+    """
+    if sum(x is not None for x in (q_adm, suelo, perfil)) != 1:
+        raise ValueError("Indique solo uno de q_adm, suelo o perfil")
     P, Mx, My = cargas.servicio()
+
+    def calcular_capacidad(B, L):
+        if suelo is not None:
+            return capacidad_portante(suelo, B, L, opciones.Df)
+        return capacidad_portante_perfil(perfil, B, L, opciones.Df, FS)
+
     q_func = None
-    if suelo is not None:
-        q_func = lambda B, L: capacidad_portante(suelo, B, L, opciones.Df)["q_adm"]
+    if q_adm is None:
+        q_func = lambda B, L: calcular_capacidad(B, L)["q_adm"]
     planta = dimensionar_planta(
         P, Mx, My, q_adm=q_adm, q_adm_func=q_func,
         gamma_prom=opciones.gamma_prom, Df=opciones.Df,
@@ -190,7 +215,7 @@ def disenar_zapata(
     if L < columna.c2 + 0.30:
         L = round(columna.c2 + 0.30, 2)
         planta["L"] = L
-    geo = capacidad_portante(suelo, B, L, opciones.Df) if suelo else None
+    geo = calcular_capacidad(B, L) if q_adm is None else None
 
     combinacion, qu = _presion_ultima(cargas, B, L)
 
@@ -212,7 +237,7 @@ def disenar_zapata(
     else:
         raise ValueError(f"No se encontró una altura h <= {h_max} m que cumpla")
 
-    avisos = []
+    avisos = list(geo.get("avisos", [])) if geo else []
     if Mx or My:
         avisos.append("Con momentos se usó la presión última máxima como uniforme (conservador).")
     banda = None

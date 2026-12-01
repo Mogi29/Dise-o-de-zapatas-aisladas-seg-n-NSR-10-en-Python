@@ -12,6 +12,8 @@ El primer módulo, ya completo, es el diseño geotécnico y estructural de **zap
 |---|---|---|
 | Capacidad portante | Ecuación general de Meyerhof, factores de De Beer (forma) y Hansen (profundidad), Nγ de Vesić | Das, cap. 3 |
 | Nivel freático en la capacidad | Sobrecarga q = σ'(Df) y γ efectivo promedio entre Df y Df + B, que reproduce los tres casos de Das | Das, cap. 3 |
+| SPT: correcciones | N60 por energía, perforación, muestreador y longitud de barras; (N1)60 con CN de Liao y Whitman (≤ 1.7) | Skempton (1986), Youd et al. (2001) |
+| SPT: correlaciones | φ (Hatanaka y Uchida), Dr (Skempton), su (Stroud), Es de arenas (Kulhawy y Mayne) | Ver `ensayos/spt.py` |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
@@ -123,6 +125,18 @@ print(perfil.resumen())
 
 Ver [`ejemplos/ejemplo_perfil.py`](ejemplos/ejemplo_perfil.py).
 
+### Sondeo SPT
+
+Corrige los golpes de campo y estima parámetros. Usa el perfil para el esfuerzo efectivo y para decidir si el estrato es granular (φ, Dr) o cohesivo (su):
+
+```python
+from geotecnia_nsr10.ensayos import SondeoSPT
+
+sondeo = SondeoSPT(perfil, golpes=[(1.5, 10), (3.0, 15), (7.0, 12)], eficiencia=45)
+print(sondeo.resumen())
+sondeo.promedio("N60", 1.0, 4.0)   # N60 promedio entre 1 y 4 m
+```
+
 ### Interfaz web
 
 ```bash
@@ -151,6 +165,7 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Nivel freático dentro de un estrato (NF a 2 m, z = 5 m) | σ = 94.0 kPa, σ' = 64.57 kPa | Cálculo manual |
 | Arena φ = 30°, zapata 2×2, Df = 1 m, NF profundo / a 2 m / a 0.5 m | qu = 839.8 / 787.3 / 605.1 kPa | Casos III, II y I de Das, cálculo manual |
 | Arcilla c = 50 kPa bajo el NF, relleno de 1 m, zapata 2×2 | qu = 385.4 kPa | Cálculo manual |
+| SPT: N = 20, Er = 45 %, barras de 5 m, σ' = 50 kPa | N60 = 12.75, (N1)60 = 18.03, φ = 38.99° | Cálculo manual |
 
 ```bash
 pytest -v
@@ -162,6 +177,8 @@ pytest -v
 geotecnia_nsr10/
   suelo/                 descripción del suelo común a todos los módulos
     perfil.py            estratos, nivel freático, esfuerzos totales y efectivos
+  ensayos/
+    spt.py               correcciones del SPT y correlaciones
   superficiales/         cimentaciones superficiales
     capacidad.py         capacidad portante
     dimensionamiento.py  dimensiones en planta y presiones de contacto
@@ -208,7 +225,8 @@ Módulos geotécnicos planeados, en orden:
 - [x] Usar el perfil de suelo en la capacidad portante (nivel freático y estrato de apoyo)
 - [ ] Capacidad portante en suelos estratificados (Meyerhof y Hanna)
 - [x] Perfil de suelo en la app
-- [ ] Ensayos de campo: correcciones y correlaciones de SPT y CPT
+- [x] Ensayos de campo: correcciones y correlaciones de SPT
+- [ ] Ensayos de campo: CPT (Robertson)
 - [ ] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
 - [ ] Estabilidad de taludes (Fellenius, Bishop simplificado)
 - [ ] Capacidad de pilotes

@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 58 pruebas, todas deben pasar
+pytest -v                      # 108 pruebas (unos 12 s; las de taludes son las lentas)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -21,14 +21,27 @@ python ejemplos/ejemplo_perfil.py
 - Al terminar un cambio: actualizar el README (tabla "Qué hace", tabla de validación, supuestos, hoja de ruta) si corresponde.
 - Comentarios, nombres de variables y documentación en español. Cada chequeo cita su numeral de la NSR-10.
 - Para mover archivos usar `git mv`, para conservar el historial.
-- Para revisar la app sin navegador: `streamlit.testing.v1.AppTest.from_file("app.py")`.
+- Para revisar la app sin navegador: `streamlit.testing.v1.AppTest.from_file("app.py")`. Si la app ya está corriendo y se cambió la librería, hay que reiniciar Streamlit (solo recarga `app.py`).
+- **Integración continua:** `.github/workflows/pruebas.yml` corre `pytest` con Python 3.10 y 3.13 en cada push (insignia en el README). Python 3.9 ya no existe en los servidores de GitHub; por eso `requires-python = ">=3.10"`. Estado de la última corrida: `https://api.github.com/repos/Mogi29/geotecnia-nsr10/actions/runs?per_page=1`.
 
 ## Estructura
 
 ```
 geotecnia_nsr10/
   suelo/
-    perfil.py            Estrato, PerfilSuelo: estratos, nivel freático, sigma, u, sigma' (Terzaghi)
+    perfil.py            Estrato (c, phi, E, Cc, Cr, e0, ocr, cv), PerfilSuelo: nivel freático, sigma, u, sigma'
+  ensayos/
+    spt.py               N60 (Skempton), (N1)60 con CN de Liao y Whitman <= 1.7, phi (Hatanaka y Uchida),
+                         Dr (Skempton), su (Stroud), Es (Kulhawy y Mayne); SondeoSPT sobre un perfil
+  asentamientos/
+    esfuerzos.py         Boussinesq integrado (Newmark) en cualquier punto por superposición; método 2:1
+    inmediato.py         Schmertmann (1978): C1, C2, diagrama Iz interpolado entre L/B = 1 y 10
+    consolidacion.py     consolidación primaria NC/OC por subcapas; Tv(U), U(Tv), tiempo
+  empujes/
+    coeficientes.py      K0 (Jaky, OCR), Rankine (relleno inclinado), Coulomb, Mononobe-Okabe
+    presiones.py         diagrama de Rankine sobre el perfil (c sin tracción, NF, sobrecarga), empuje y brazo
+  taludes/
+    circular.py          Talud, Circulo, dovelas, Fellenius, Bishop, buscar_circulo_critico
   superficiales/
     capacidad.py         Meyerhof (forma De Beer, profundidad Hansen, Ngamma de Vesić);
                          capacidad_portante (suelo homogéneo) y capacidad_portante_perfil (con NF)
@@ -39,13 +52,14 @@ geotecnia_nsr10/
                          flexión (Whitney, et >= 0.005), acero mínimo, banda central
     barras.py            barras #4 a #8 (diámetro, área, masa kg/m), selección de barra y separación
     despiece.py          longitud de desarrollo recta y con gancho, cartilla de hierros, cantidades
-tests/                   test_perfil, test_capacidad, test_capacidad_perfil, test_concreto,
-                         test_despiece, test_diseno
+tests/                   test_perfil, test_capacidad, test_capacidad_perfil, test_concreto, test_despiece,
+                         test_diseno, test_spt, test_asentamientos, test_empujes, test_taludes
 ejemplos/                ejemplo_basico.py (q_adm dada y suelo homogéneo), ejemplo_perfil.py (perfil y zapata con NF)
-app.py                   interfaz Streamlit
+app.py                   interfaz Streamlit (zapatas; modo perfil con tabla de estratos y asentamientos)
+.github/workflows/       pruebas.yml (CI)
 ```
 
-Cada módulo geotécnico nuevo va en su propio subpaquete (`asentamientos/`, `empujes/`, `muros/`, `taludes/`, `pilotes/`, `licuacion/`, `ensayos/`) y recibe un `PerfilSuelo`.
+Cada módulo geotécnico nuevo va en su propio subpaquete (`muros/`, `pilotes/`, `licuacion/`) y recibe un `PerfilSuelo`.
 
 ## Convenciones
 
@@ -65,8 +79,9 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 4. Selecciona barras: As ≥ As_req y As_min = 0.0018·b·h, s ≤ min(3h, 45 cm), con separación práctica mínima de 10 cm.
 5. Si la zapata es rectangular, reparte el acero de la luz corta en banda central con fracción 2/(β+1) (C.15.4.4.2).
 6. Despiece: anclaje recto si ld cabe desde la cara de la columna; si no, gancho a 90° (ldh, extensión 12db); si tampoco cabe, "insuficiente". Calcula longitudes, pesos, kg de acero, m³ de concreto y cuantía.
+7. Solo con `perfil`: asentamiento inmediato (Schmertmann, si hay `E` en la zona de influencia) y por consolidación (si hay estratos con `Cc`), con q = P/(B·L) + γ_prom·Df. Si falta `E` o el perfil es corto, aviso en lugar de error. Se verifica contra `Opciones(asentamiento_max=...)` [m] si se da. No redimensiona B por asentamiento.
 
-`ResultadoZapata.resumen()` genera la memoria de cálculo (con capacidad portante y caso de NF si aplica), `.tabla_despiece()` la cartilla de hierros y `.geotecnia` el diccionario de capacidad. `.cumple` incluye los chequeos de concreto y los de anclaje.
+`ResultadoZapata.resumen()` genera la memoria de cálculo (con capacidad portante, caso de NF y asentamientos si aplica), `.tabla_despiece()` la cartilla de hierros, `.geotecnia` el diccionario de capacidad y `.asentamientos` el de asentamientos. `.cumple` incluye los chequeos de concreto, los de anclaje y el de asentamiento máximo.
 
 ## Decisiones técnicas tomadas
 
@@ -75,6 +90,9 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 - **Con momentos**, el diseño estructural usa la presión última máxima como si fuera uniforme. Es conservador y está documentado como limitación.
 - **Posición de la columna:** en una zapata aislada centrada la columna siempre es interna (αs = 40). `concreto.punzonamiento(..., posicion="borde"|"esquinera")` ya calcula el perímetro de 3 o 2 lados con αs de 30 o 20, pero el diseño completo no lo usa todavía. Queda listo para las zapatas medianeras. No incluye la transferencia de momento por excentricidad del cortante (C.11.11.7).
 - **Proyecto de referencia:** se revisó `santiagovasquez1/DisenioZapatasWeb` (Angular, 2020, **sin licencia**: no copiar código) solo para sacar ideas de funciones. Errores que no hay que repetir: un factor fijo de 1.4 sobre la presión de servicio y calcular d sin descontar el diámetro de la barra.
+- **Taludes:** el perfil se mide desde la corona; pie en (0, 0), la masa desliza hacia −x. La base de cada dovela usa la longitud exacta del arco. En Bishop, el límite m_α ≥ 0.2 se aplica **solo** a dovelas del pie (α < 0); aplicarlo a dovelas casi verticales junto a la corona bajaba el FS hasta un 10 %. La superficie de falla es el tramo continuo del arco que sale por la corona: si el arco toca el terreno en el pie, termina ahí (círculos de pie de Taylor con el punto más bajo a la izquierda del pie). Se rechazan los círculos cuyo arco inferior llega a la vertical sin salir a la superficie. El nivel freático debe estar a la altura del pie o más abajo (`ValueError` si no).
+- **Empujes:** Rankine sobre el perfil sin tracción (σ'h ≥ 0). Coulomb se calcula como Mononobe-Okabe con kh = kv = 0.
+- **Asentamientos:** Schmertmann integra con el punto medio en tramos que respetan el pico de Iz y las fronteras de estratos (exacto con E constante por estrato). La consolidación usa Δσ de Boussinesq bajo el centro con la presión neta q − σ(Df).
 - **Inspiración de alcance:** GEO5 (programas separados que comparten el suelo). Nombre, interfaz y textos propios; sus manuales de verificación solo sirven para comparar resultados.
 
 ## Valores de validación (verificados a mano)
@@ -91,6 +109,16 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 | Perfil: 3 m de γ = 16.5, 4 m de γsat = 19.25, 5 m de γsat = 18, NF a 3 m; a 12 m | σ = 216.5, u = 88.29, σ' = 128.21 kPa |
 | Arena φ = 30°, γ = 18, γsat = 20, zapata 2×2, Df = 1: NF profundo / a 2 m / a 0.5 m | qu = 839.8 / 787.3 / 605.1 kPa |
 | Relleno 1 m (γ = 17) sobre arcilla c = 50 bajo el NF, zapata 2×2, Df = 1 | qu = 385.4 kPa |
+| SPT: N = 20, Er = 45 %, barras de 5 m, σ' = 50 kPa | N60 = 12.75, (N1)60 = 18.03, φ = 38.99° |
+| Factor de esquina de Newmark m = n = 1 / m = 2, n = 1 / m = n = 0.5 | 0.1752 / 0.1999 / 0.0840 |
+| Schmertmann: zapata 2×2, Df = 1, γ = 18, q = 200, E = 20 MPa | Se = 12.97 mm (con E = 10/30 MPa en dos estratos: 20.37 mm) |
+| Consolidación: H = 4, Cc = 0.3, Cr = 0.05, e0 = 0.9, σ'0 = 60, Δσ = 40 | NC 140.1 mm; OC σ'p = 120: 23.4 mm; σ'p = 80: 74.4 mm |
+| Tv para U = 50 % y 90 % | 0.197 y 0.848 |
+| Empuje activo arena φ = 30°, γ = 18, H = 6 (seca / NF a 3 m, γsat = 20) | 108 kN/m a 2.00 m / 140.43 kN/m a 1.769 m |
+| Empuje activo arcilla c = 10, H = 6 | 215.11 kN/m a 1.630 m |
+| Coulomb φ = 30°, δ = 20° / Mononobe-Okabe φ = 30°, kh = 0.2 | 0.2973 / 0.4733 |
+| Taludes φ = 0, c = 50, γ = 18, H = 10: β = 90° / 75° / 60° | m = 0.2610 / 0.2192 / 0.1907 (Taylor: 0.261 / 0.219 / 0.191) |
+| Arena seca φ = 30°, β = 26.57° | FS = 1.1545 (talud infinito 1.1547) |
 
 **Pendiente de validar contra un ejemplo resuelto de un libro** (Das, *Principios de ingeniería de cimentaciones*): todavía no hay copia del libro en `../libros`.
 
@@ -111,21 +139,28 @@ Fluent Python (Ramalho), Numerical Methods in Engineering with Python 3 (Kiusala
 9. Capacidad portante con perfil de suelo y nivel freático
 10. App: perfil de suelo con nivel freático
 11. CLAUDE.md del proyecto
+12. GitHub Actions: correr pytest en cada push
+13. CI: usar Python 3.10 y 3.13 y acciones actualizadas
+14. Módulo de ensayos: correcciones y correlaciones del SPT
+15. Módulo de asentamientos: Boussinesq, Schmertmann y consolidación
+16. Asentamientos en el diseño de la zapata y en la app
+17. Módulo de empujes: Rankine, Coulomb y Mononobe-Okabe
+18. Módulo de taludes: Fellenius, Bishop y búsqueda del círculo crítico
+19. CLAUDE.md: estado después de SPT, asentamientos, empujes y taludes
 
 ## Pendientes, en orden sugerido
 
 1. **Validar contra un ejercicio resuelto** (Das, McCormac, Nilson) o una zapata real del usuario. Agregarlo como prueba y como fila en la tabla de validación del README.
-2. **Ensayos de campo (`ensayos/`):** correcciones de SPT (N60, (N1)60) y correlaciones con φ, Dr y módulo; CPT (Robertson).
-3. **Asentamientos (`asentamientos/`):** inmediatos (Schmertmann), consolidación primaria y secundaria, consolidación en el tiempo. Completa el diseño de zapatas.
-4. **GitHub Actions:** correr `pytest` en cada push y poner la insignia en el README.
+2. **Muros de contención (`muros/`):** gravedad y voladizo; volcamiento, deslizamiento, capacidad portante (usa `empujes/` y `superficiales/capacidad`) y diseño estructural del vástago y la base (usa `estructural/`).
+3. **Taludes en la app** (página propia de Streamlit con el dibujo del círculo crítico), sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon).
+4. **App con varias páginas:** una por módulo (zapatas, SPT, asentamientos, empujes, taludes).
 5. **Demo en Streamlit Community Cloud** (share.streamlit.io). El usuario conecta su cuenta.
-6. **Modo revisión:** el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
-7. **Empujes y muros (`empujes/`, `muros/`):** Rankine, Coulomb, Mononobe-Okabe; muros de gravedad y en voladizo (usa `estructural/`).
-8. **Taludes (`taludes/`):** Fellenius, Bishop simplificado, búsqueda del círculo crítico; luego probabilidad de falla (Phoon).
-9. **Pilotes** y **licuación** (Idriss y Boulanger, NSR-10 Título H).
-10. Capacidad portante en suelos estratificados (Meyerhof y Hanna).
-11. Excentricidad grande (e > B/6, contacto parcial: q_max = 2P / (3·L·(B/2 − e))).
-12. Cuadro de varias zapatas con exportación a Excel; unidades tonf y kgf/cm²; transferencia de fuerzas en la base de la columna (C.15.8); presión trapezoidal real en el diseño; zapatas medianeras y combinadas.
+6. **Pilotes** y **licuación** (Idriss y Boulanger con SPT, NSR-10 Título H; usa `ensayos/`).
+7. **CPT** (Robertson) en `ensayos/`.
+8. **Modo revisión** de zapatas: el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
+9. Capacidad portante en suelos estratificados (Meyerhof y Hanna); redimensionar B por asentamiento.
+10. Excentricidad grande (e > B/6, contacto parcial: q_max = 2P / (3·L·(B/2 − e))).
+11. Cuadro de varias zapatas con exportación a Excel; unidades tonf y kgf/cm²; transferencia de fuerzas en la base de la columna (C.15.8); presión trapezoidal real en el diseño; zapatas medianeras y combinadas.
 
 ## Ruta de aprendizaje acordada
 

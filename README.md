@@ -18,6 +18,8 @@ El primer módulo, ya completo, es el diseño geotécnico y estructural de **zap
 | Asentamiento inmediato | Schmertmann (1978) con E por estrato, C1, C2 y diagrama Iz para L/B entre 1 y 10 | Das, asentamientos |
 | Consolidación primaria | Arcillas NC y OC (OCR) por subcapas, con Δσ de Boussinesq bajo el centro | Terzaghi; Das, consolidación |
 | Tiempo de consolidación | Tv(U) y U(Tv) (serie exacta) | Terzaghi |
+| Coeficientes de empuje | Reposo (Jaky, con OCR), Rankine (relleno horizontal e inclinado), Coulomb, Mononobe-Okabe | Das, presión lateral de tierras |
+| Diagrama de empuje | Rankine activo o pasivo sobre el perfil, con cohesión, nivel freático y sobrecarga; empuje total y brazo | Das, presión lateral de tierras |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
@@ -159,6 +161,16 @@ asentamiento_consolidacion(perfil, B=2, L=2, Df=1, q=150)["Sc"]   # m, bajo el c
 tiempo_consolidacion(U=0.9, Hdr=2, cv=1.5)                         # años
 ```
 
+### Empujes de tierra
+
+```python
+from geotecnia_nsr10.empujes import empuje_mononobe_okabe, empuje_rankine, ka_coulomb
+
+empuje_rankine(perfil, H=4, sobrecarga=10)   # {'P': kN/m, 'P_suelo', 'P_agua', 'y': brazo desde la base}
+ka_coulomb(phi=30, delta=20)                 # 0.2973
+empuje_mononobe_okabe(gamma=18, H=5, phi=30, kh=0.2)   # PAE, Pa y el incremento sísmico
+```
+
 ### Interfaz web
 
 ```bash
@@ -192,6 +204,9 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Schmertmann: zapata 2×2, Df = 1, q = 200 kPa, E = 20 MPa | Se = 12.97 mm | Cálculo manual (área del diagrama Iz) |
 | Consolidación NC: H = 4 m, Cc = 0.3, e0 = 0.9, σ'0 = 60, Δσ = 40 kPa | S = 140.1 mm (OC con σ'p = 80: 74.4 mm) | Cálculo manual |
 | Factor tiempo para U = 50 % y 90 % | Tv = 0.197 y 0.848 | Valores clásicos de Terzaghi |
+| Empuje activo, arena φ = 30°, H = 6 m (seca / NF a 3 m) | 108 kN/m a 2.00 m / 140.43 kN/m a 1.77 m | Cálculo manual |
+| Empuje activo, arcilla c = 10 kPa, H = 6 m | 215.11 kN/m (zona de tracción z0 = 1.11 m) | Cálculo manual |
+| Coulomb φ = 30°, δ = 20° / Mononobe-Okabe φ = 30°, kh = 0.2 | Ka = 0.2973 / KAE = 0.4733 | Cálculo manual |
 
 ```bash
 pytest -v
@@ -209,6 +224,9 @@ geotecnia_nsr10/
     esfuerzos.py         incremento de esfuerzo (Boussinesq y 2:1)
     inmediato.py         Schmertmann
     consolidacion.py     consolidación primaria y tiempo
+  empujes/
+    coeficientes.py      K0, Rankine, Coulomb, Mononobe-Okabe
+    presiones.py         diagrama de presión lateral y empuje sobre el perfil
   superficiales/         cimentaciones superficiales
     capacidad.py         capacidad portante
     dimensionamiento.py  dimensiones en planta y presiones de contacto
@@ -259,7 +277,7 @@ Módulos geotécnicos planeados, en orden:
 - [x] Perfil de suelo en la app
 - [x] Ensayos de campo: correcciones y correlaciones de SPT
 - [ ] Ensayos de campo: CPT (Robertson)
-- [ ] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
+- [x] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
 - [ ] Estabilidad de taludes (Fellenius, Bishop simplificado)
 - [ ] Capacidad de pilotes
 - [ ] Potencial de licuación (NSR-10 Título H)

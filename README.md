@@ -78,6 +78,34 @@ r = disenar_zapata(Cargas(500, 250), Columna(0.5, 0.3),
 
 Más casos en [`ejemplos/ejemplo_basico.py`](ejemplos/ejemplo_basico.py).
 
+### Perfil de suelo
+
+El perfil estratigráfico es la descripción del suelo que usarán todos los módulos. Calcula el esfuerzo total, la presión de poros hidrostática y el esfuerzo efectivo a cualquier profundidad:
+
+```python
+from geotecnia_nsr10.suelo import Estrato, PerfilSuelo
+
+perfil = PerfilSuelo(
+    estratos=[
+        Estrato(espesor=3.0, gamma=16.5, nombre="Arena seca"),
+        Estrato(espesor=4.0, gamma=17.5, gamma_sat=19.25, phi=32, nombre="Arena saturada"),
+        Estrato(espesor=5.0, gamma=17.0, gamma_sat=18.0, c=25, nombre="Arcilla"),
+    ],
+    nivel_freatico=3.0,
+)
+print(perfil.resumen())
+```
+
+```
+  z [m]  sigma [kPa]   u [kPa]  sigma_ef [kPa]
+   0.00          0.0       0.0             0.0
+   3.00         49.5       0.0            49.5
+   7.00        126.5      39.2            87.3
+  12.00        216.5      88.3           128.2
+```
+
+Ver [`ejemplos/ejemplo_perfil.py`](ejemplos/ejemplo_perfil.py).
+
 ### Interfaz web
 
 ```bash
@@ -100,6 +128,8 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Altura mínima | Con h − 5 cm falla algún chequeo | — |
 | Perímetro crítico, columna 40×40, d = 40 cm | b0 = 3.2 m (interna), 2.0 m (borde), 1.2 m (esquinera) | Geometría |
 | Longitud de desarrollo #4, f'c = 21, fy = 420 | ld = 554 mm, ldh = 279 mm | Cálculo manual |
+| Perfil de 3 estratos con NF a 3 m, esfuerzos a 12 m | σ = 216.5 kPa, u = 88.29 kPa, σ' = 128.21 kPa | Cálculo manual |
+| Nivel freático dentro de un estrato (NF a 2 m, z = 5 m) | σ = 94.0 kPa, σ' = 64.57 kPa | Cálculo manual |
 
 ```bash
 pytest -v
@@ -109,6 +139,8 @@ pytest -v
 
 ```
 geotecnia_nsr10/
+  suelo/                 descripción del suelo común a todos los módulos
+    perfil.py            estratos, nivel freático, esfuerzos totales y efectivos
   superficiales/         cimentaciones superficiales
     capacidad.py         capacidad portante
     dimensionamiento.py  dimensiones en planta y presiones de contacto
@@ -151,7 +183,8 @@ Esta herramienta es de apoyo académico y profesional. Los resultados deben ser 
 
 Módulos geotécnicos planeados, en orden:
 
-- [ ] Perfil de suelo común (estratos, nivel freático, esfuerzos efectivos)
+- [x] Perfil de suelo común (estratos, nivel freático, esfuerzos efectivos)
+- [ ] Usar el perfil de suelo en la capacidad portante (nivel freático y estratos bajo la zapata)
 - [ ] Ensayos de campo: correcciones y correlaciones de SPT y CPT
 - [ ] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
 - [ ] Estabilidad de taludes (Fellenius, Bishop simplificado)

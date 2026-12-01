@@ -1,8 +1,8 @@
-# zapatas-nsr10
+# geotecnia-nsr10
 
-Diseño geotécnico y estructural de **zapatas aisladas** de concreto reforzado según la **NSR-10** (Título C), escrito en Python, con interfaz web en Streamlit.
+Librería en Python para el **diseño geotécnico** según la **NSR-10**, con interfaz web en Streamlit. Se organiza por módulos que comparten la misma descripción del suelo: cimentaciones superficiales, asentamientos, empujes, muros, taludes, pilotes y licuación.
 
-En una sola herramienta junta lo que normalmente se hace en hojas separadas: capacidad portante del suelo, dimensionamiento en planta, chequeos de cortante y flexión, y selección del refuerzo.
+El primer módulo, ya completo, es el diseño geotécnico y estructural de **zapatas aisladas** de concreto reforzado (Título C). En una sola herramienta junta lo que normalmente se hace en hojas separadas: capacidad portante del suelo, dimensionamiento en planta, chequeos de cortante y flexión, y selección del refuerzo.
 
 ## Qué hace
 
@@ -25,8 +25,8 @@ La altura `h` se busca automáticamente: es la mínima, en múltiplos de 5 cm, q
 ## Instalación
 
 ```bash
-git clone https://github.com/Mogi29/Dise-o-de-zapatas-aisladas-seg-n-NSR-10-en-Python.git
-cd Dise-o-de-zapatas-aisladas-seg-n-NSR-10-en-Python
+git clone https://github.com/Mogi29/geotecnia-nsr10.git
+cd geotecnia-nsr10
 pip install -e ".[app,dev]"
 ```
 
@@ -146,6 +146,15 @@ Esta herramienta es de apoyo académico y profesional. Los resultados deben ser 
 - [ ] Exportar la memoria de cálculo a PDF y la cartilla de hierros a Excel
 - [ ] Zapatas medianeras y combinadas
 - [ ] Muros de contención en voladizo
+
+Módulos geotécnicos planeados, en orden:
+
+- [ ] Perfil de suelo común (estratos, nivel freático, esfuerzos efectivos)
+- [ ] Ensayos de campo: correcciones y correlaciones de SPT y CPT
+- [ ] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
+- [ ] Estabilidad de taludes (Fellenius, Bishop simplificado)
+- [ ] Capacidad de pilotes
+- [ ] Potencial de licuación (NSR-10 Título H)
 
 ## Licencia
 

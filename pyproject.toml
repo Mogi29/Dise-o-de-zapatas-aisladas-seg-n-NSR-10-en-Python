@@ -3,13 +3,16 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "zapatas-nsr10"
+name = "geotecnia-nsr10"
 version = "0.1.0"
-description = "Diseño de zapatas aisladas según NSR-10"
+description = "Diseño geotécnico según la NSR-10: zapatas aisladas, y en desarrollo asentamientos, empujes, muros, taludes y pilotes"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 dependencies = []
+
+[project.urls]
+Repositorio = "https://github.com/Mogi29/geotecnia-nsr10"
 
 [project.optional-dependencies]
 app = ["streamlit>=1.30", "matplotlib>=3.7"]

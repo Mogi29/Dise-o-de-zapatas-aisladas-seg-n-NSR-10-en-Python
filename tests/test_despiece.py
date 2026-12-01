@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from zapatas import Cargas, Columna, Opciones, disenar_zapata
-from zapatas import despiece
+from geotecnia_nsr10.superficiales import Cargas, Columna, Opciones, disenar_zapata
+from geotecnia_nsr10.estructural import despiece
 
 
 def test_longitud_desarrollo_recta_barra_4():

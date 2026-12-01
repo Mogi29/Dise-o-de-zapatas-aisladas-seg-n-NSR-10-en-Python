@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from zapatas import concreto
-from zapatas.barras import seleccionar_barras
+from geotecnia_nsr10.estructural import concreto
+from geotecnia_nsr10.estructural.barras import seleccionar_barras
 
 
 def test_punzonamiento_calculo_manual():

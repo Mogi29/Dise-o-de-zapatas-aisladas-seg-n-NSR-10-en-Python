@@ -35,7 +35,7 @@ pip install -e ".[app,dev]"
 ### Desde Python
 
 ```python
-from zapatas import Cargas, Columna, Opciones, disenar_zapata
+from geotecnia_nsr10.superficiales import Cargas, Columna, Opciones, disenar_zapata
 
 r = disenar_zapata(
     cargas=Cargas(PD=600, PL=300),   # kN
@@ -71,7 +71,7 @@ CUMPLE
 Si no tienes `q_adm`, puedes pasar los parámetros del suelo y la herramienta calcula la capacidad portante según el tamaño de la zapata:
 
 ```python
-from zapatas import ParametrosSuelo
+from geotecnia_nsr10.superficiales import ParametrosSuelo
 r = disenar_zapata(Cargas(500, 250), Columna(0.5, 0.3),
                    suelo=ParametrosSuelo(c=10, phi=28, gamma=18, FS=3))
 ```
@@ -108,14 +108,16 @@ pytest -v
 ## Estructura
 
 ```
-zapatas/
-  geotecnia.py         capacidad portante
-  dimensionamiento.py  dimensiones en planta y presiones de contacto
-  concreto.py          punzonamiento, cortante, flexión, acero mínimo
-  barras.py            barras #4 a #8, masa por metro y selección de separación
-  despiece.py          anclaje, cartilla de hierros y cantidades de obra
-  diseno.py            flujo completo y memoria de cálculo
-tests/                 pruebas con pytest
+geotecnia_nsr10/
+  superficiales/         cimentaciones superficiales
+    capacidad.py         capacidad portante
+    dimensionamiento.py  dimensiones en planta y presiones de contacto
+    diseno.py            flujo completo de la zapata y memoria de cálculo
+  estructural/           concreto reforzado, común a zapatas, muros y dados
+    concreto.py          punzonamiento, cortante, flexión, acero mínimo
+    barras.py            barras #4 a #8, masa por metro y selección de separación
+    despiece.py          anclaje, cartilla de hierros y cantidades de obra
+tests/                   pruebas con pytest
 ejemplos/              scripts de ejemplo
 app.py                 interfaz en Streamlit
 ```

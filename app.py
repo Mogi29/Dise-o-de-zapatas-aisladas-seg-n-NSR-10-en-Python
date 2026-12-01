@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 import streamlit as st
 
-from zapatas import Cargas, Columna, Materiales, Opciones, ParametrosSuelo, disenar_zapata
+from geotecnia_nsr10.superficiales import Cargas, Columna, Materiales, Opciones, ParametrosSuelo, disenar_zapata
 
 st.set_page_config(page_title="Zapatas NSR-10", layout="wide")
 st.title("Diseño de zapatas aisladas (NSR-10)")

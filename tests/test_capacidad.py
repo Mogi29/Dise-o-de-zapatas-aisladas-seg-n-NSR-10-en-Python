@@ -1,6 +1,6 @@
 import pytest
 
-from zapatas.geotecnia import ParametrosSuelo, capacidad_portante, factores_capacidad
+from geotecnia_nsr10.superficiales.capacidad import ParametrosSuelo, capacidad_portante, factores_capacidad
 
 
 @pytest.mark.parametrize("phi, Nc, Nq, Ng", [

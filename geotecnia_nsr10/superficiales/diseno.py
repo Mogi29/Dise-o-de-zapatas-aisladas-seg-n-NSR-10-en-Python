@@ -17,9 +17,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
-from . import barras, concreto, despiece
+from ..estructural import barras, concreto, despiece
+from .capacidad import ParametrosSuelo, capacidad_portante
 from .dimensionamiento import dimensionar_planta, presiones
-from .geotecnia import ParametrosSuelo, capacidad_portante
 
 
 @dataclass

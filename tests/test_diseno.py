@@ -1,7 +1,7 @@
 import pytest
 
-from zapatas import Cargas, Columna, Opciones, ParametrosSuelo, disenar_zapata
-from zapatas.dimensionamiento import dimensionar_planta, presiones
+from geotecnia_nsr10.superficiales import Cargas, Columna, Opciones, ParametrosSuelo, disenar_zapata
+from geotecnia_nsr10.superficiales.dimensionamiento import dimensionar_planta, presiones
 
 
 def test_dimensionamiento_carga_centrada():
@@ -31,8 +31,8 @@ def test_diseno_completo_cumple():
     assert r.refuerzo_x["As_prov"] >= r.flexion_x["As"]
     assert r.refuerzo_y["As_prov"] >= r.flexion_y["As"]
     # Con 5 cm menos de altura algún chequeo debe fallar (h es la mínima)
-    from zapatas import concreto
-    from zapatas.barras import BARRAS
+    from geotecnia_nsr10.estructural import concreto
+    from geotecnia_nsr10.estructural.barras import BARRAS
     h = r.h - 0.05
     d = concreto.peralte_efectivo(h, 0.075, BARRAS[r.refuerzo_x["barra"]][0])
     pz = concreto.punzonamiento(r.qu, r.B, r.L, 0.4, 0.4, d, 21)

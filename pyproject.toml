@@ -18,8 +18,8 @@ Repositorio = "https://github.com/Mogi29/geotecnia-nsr10"
 app = ["streamlit>=1.30", "matplotlib>=3.7"]
 dev = ["pytest>=7"]
 
-[tool.setuptools]
-packages = ["zapatas"]
+[tool.setuptools.packages.find]
+include = ["geotecnia_nsr10*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

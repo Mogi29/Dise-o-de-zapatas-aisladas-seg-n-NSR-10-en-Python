@@ -4,7 +4,7 @@ Ejecutar desde la raíz del repositorio:
     python ejemplos/ejemplo_basico.py
 """
 
-from zapatas import Cargas, Columna, Materiales, Opciones, ParametrosSuelo, disenar_zapata
+from geotecnia_nsr10.superficiales import Cargas, Columna, Materiales, Opciones, ParametrosSuelo, disenar_zapata
 
 # Caso 1: presión admisible dada por el estudio de suelos
 r = disenar_zapata(

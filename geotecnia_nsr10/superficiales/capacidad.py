@@ -134,7 +134,9 @@ def capacidad_portante_perfil(perfil: PerfilSuelo, B: float, L: float, Df: float
     gamma_eq = (perfil.esfuerzo_efectivo(fondo) - q) / Bm
 
     nf = perfil.nivel_freatico
-    if nf is None or nf >= fondo:
+    if nf is None:
+        caso = "sin nivel freático en el perfil (caso III)"
+    elif nf >= fondo:
         caso = "sin efecto: NF a más de B bajo la base (caso III)"
     elif nf <= Df:
         caso = "NF sobre el nivel de desplante (caso I)"

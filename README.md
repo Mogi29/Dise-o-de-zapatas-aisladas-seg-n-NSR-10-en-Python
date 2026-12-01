@@ -129,6 +129,8 @@ streamlit run app.py
 
 Muestra la planta con el perímetro crítico de punzonamiento, la tabla de chequeos, el refuerzo, el despiece con cantidades de obra y la memoria de cálculo.
 
+La presión admisible se puede ingresar de tres formas: dada por el estudio de suelos, calculada con un suelo homogéneo (c, φ, γ) o calculada con un **perfil de suelo**. En este último modo los estratos se editan en una tabla (se pueden agregar filas), se indica el nivel freático y la app muestra la capacidad portante, el caso de nivel freático, la columna estratigráfica con la zapata y los diagramas de esfuerzo total, presión de poros y esfuerzo efectivo.
+
 ## Validación
 
 Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
@@ -203,7 +205,7 @@ Módulos geotécnicos planeados, en orden:
 - [x] Perfil de suelo común (estratos, nivel freático, esfuerzos efectivos)
 - [x] Usar el perfil de suelo en la capacidad portante (nivel freático y estrato de apoyo)
 - [ ] Capacidad portante en suelos estratificados (Meyerhof y Hanna)
-- [ ] Perfil de suelo en la app
+- [x] Perfil de suelo en la app
 - [ ] Ensayos de campo: correcciones y correlaciones de SPT y CPT
 - [ ] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
 - [ ] Estabilidad de taludes (Fellenius, Bishop simplificado)

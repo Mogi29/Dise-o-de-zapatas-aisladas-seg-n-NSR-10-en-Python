@@ -71,6 +71,35 @@ def factores_profundidad(phi: float, Df: float, B: float, Nc: float):
     return Fcd, Fqd, 1.0
 
 
+def factores_inclinacion(phi: float, psi: float) -> tuple[float, float, float]:
+    """Factores de inclinación de la carga (Meyerhof), con psi el ángulo de la
+    resultante respecto a la vertical en grados:
+        Fci = Fqi = (1 - psi/90)²,   Fgi = (1 - psi/phi)²  (cero si psi >= phi)."""
+    psi = abs(psi)
+    Fci = Fqi = (1 - psi / 90) ** 2
+    Fgi = 0.0 if phi <= 0 or psi >= phi else (1 - psi / phi) ** 2
+    return Fci, Fqi, Fgi
+
+
+def capacidad_franja_inclinada(c: float, phi: float, gamma: float, q: float, B: float,
+                               Df: float, psi: float) -> dict:
+    """Capacidad portante última de una cimentación corrida (factores de forma
+    iguales a 1) con carga inclinada psi grados respecto a la vertical:
+        qu = c Nc Fcd Fci + q Nq Fqd Fqi + 1/2 gamma B Ng Fgd Fgi
+    B es el ancho efectivo (B' = B - 2e si la carga es excéntrica) y los
+    factores de profundidad se calculan con Df / B. Es la ecuación que usa
+    Das para la base de los muros de contención."""
+    if B <= 0:
+        return {"qu": 0.0, "Nc": 0.0, "Nq": 0.0, "Ngamma": 0.0, "Fcd": 0.0, "Fqd": 0.0,
+                "Fgd": 0.0, "Fci": 0.0, "Fqi": 0.0, "Fgi": 0.0}
+    Nc, Nq, Ng = factores_capacidad(phi)
+    Fcd, Fqd, Fgd = factores_profundidad(phi, Df, B, Nc)
+    Fci, Fqi, Fgi = factores_inclinacion(phi, psi)
+    qu = c * Nc * Fcd * Fci + q * Nq * Fqd * Fqi + 0.5 * gamma * B * Ng * Fgd * Fgi
+    return {"qu": qu, "Nc": Nc, "Nq": Nq, "Ngamma": Ng, "Fcd": Fcd, "Fqd": Fqd, "Fgd": Fgd,
+            "Fci": Fci, "Fqi": Fqi, "Fgi": Fgi}
+
+
 def _ecuacion_general(c: float, phi: float, q: float, gamma_eq: float,
                       B: float, L: float, Df: float, FS: float) -> dict:
     """Ecuación general de Meyerhof con la sobrecarga q y el peso unitario

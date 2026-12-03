@@ -24,6 +24,24 @@ def separacion_maxima(h: float) -> float:
     return min(3 * h, 0.45)
 
 
+def barra_por_metro(As: float, h: float, s_min: float = 0.10, redondeo: float = 0.025,
+                    barras: tuple[str, ...] | None = None) -> dict:
+    """Barra y separación para un área de acero por metro de ancho (losas y
+    muros). As en mm2/m. Escoge la barra más pequeña cuya separación,
+    redondeada hacia abajo a múltiplos de `redondeo` y limitada por la
+    separación máxima, no quede por debajo de s_min."""
+    if As <= 0:
+        raise ValueError("As debe ser positiva")
+    s_max = math.floor(round(separacion_maxima(h) / redondeo, 9)) * redondeo
+    for nombre in barras or tuple(BARRAS):
+        db, Ab = BARRAS[nombre]
+        s = math.floor(round(Ab / As / redondeo, 9)) * redondeo
+        s = min(s, s_max)
+        if s >= s_min - 1e-9:
+            return {"barra": nombre, "db": db, "s": s, "As_prov": Ab / s, "s_max": s_max}
+    raise ValueError("Ninguna barra cumple: aumente el espesor")
+
+
 def seleccionar_barras(As: float, ancho: float, h: float,
                        recubrimiento: float = 0.075, s_min: float = 0.10) -> dict:
     """Escoge la barra más pequeña que cumple con As, s_max y una separación

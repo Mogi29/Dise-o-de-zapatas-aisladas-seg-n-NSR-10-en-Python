@@ -39,6 +39,8 @@ ARBOL = {
         "taludes": "Estabilidad de taludes",
         "pilotes": "Pilotes: capacidad axial",
         "pilotes_lateral": "Pilotes: asentamiento y carga lateral",
+        "grupos_pilotes": "Grupos de pilotes: capacidad y asentamiento",
+        "dado_pilotes": "Dado sobre pilotes y diseño estructural del pilote",
     },
     "Normativa": {
         "nsr10": "NSR-10: numerales y tablas usados",

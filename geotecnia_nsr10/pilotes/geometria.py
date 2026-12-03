@@ -121,7 +121,7 @@ class Pilote:
         return self.L / self.D
 
     def resumen(self) -> str:
-        return (f"Pilote {self.seccion}, D = {self.D:.3f} m, L = {self.L:.2f} m "
+        return (f"Pilote de sección {self.seccion}, D = {self.D:.3f} m, L = {self.L:.2f} m "
                 f"(cabeza a {self.z_cabeza:.2f} m, punta a {self.z_punta:.2f} m), "
                 f"{TIPOS[self.tipo].lower()}. Ap = {self.Ap:.4f} m2, p = {self.p:.3f} m, "
                 f"Ep = {self.Ep / 1e6:.1f} GPa, I = {self.I:.3e} m4")

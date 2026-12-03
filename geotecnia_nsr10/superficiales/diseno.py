@@ -107,16 +107,7 @@ class ResultadoZapata:
 
     def tabla_despiece(self) -> str:
         """Cartilla de hierros en texto."""
-        enc = f"{'Marca':<6}{'Cant.':>6}{'Barra':>7}{'Long. [m]':>11}{'Forma':>15}{'Peso [kg]':>11}"
-        filas = [enc, "-" * len(enc)]
-        for f in self.despiece:
-            filas.append(f"{f['marca']:<6}{f['cantidad']:>6}{f['barra']:>7}{f['longitud']:>11.2f}"
-                         f"{f['forma']:>15}{f['peso']:>11.1f}")
-        c = self.cantidades
-        filas.append("-" * len(enc))
-        filas.append(f"Acero: {c['acero_kg']:.1f} kg | Concreto: {c['concreto_m3']:.2f} m3 | "
-                     f"Cuantía: {c['cuantia_kg_m3']:.1f} kg/m3")
-        return "\n".join(filas)
+        return despiece.tabla_despiece(self.despiece, self.cantidades)
 
     def resumen(self) -> str:
         def ref(r):

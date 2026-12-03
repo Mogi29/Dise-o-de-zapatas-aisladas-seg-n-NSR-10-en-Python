@@ -59,6 +59,23 @@ def perimetro_critico(c1, c2, d, posicion="interna"):
     raise ValueError(f"Posición desconocida: {posicion}. Use {list(POSICIONES_COLUMNA)}")
 
 
+def resistencia_dos_direcciones(b0, d, fc, beta, alpha_s, lam=1.0) -> float:
+    """Vc del cortante en dos direcciones (C.11.11.2.1) [kN]: la menor de
+    0.17 (1 + 2/beta), 0.083 (alpha_s d/b0 + 2) y 0.33, por lam raíz(f'c) b0 d.
+    beta: lado largo sobre lado corto del área cargada; alpha_s: 40, 30 o 20."""
+    k = lam * math.sqrt(fc) * MPA_A_KPA * b0 * d
+    return min(
+        0.17 * (1 + 2 / beta) * k,
+        0.083 * (alpha_s * d / b0 + 2) * k,
+        0.33 * k,
+    )
+
+
+def resistencia_una_direccion(bw, d, fc, lam=1.0) -> float:
+    """Vc del cortante como viga (C.11.2.1.1) [kN]: 0.17 lam raíz(f'c) bw d."""
+    return 0.17 * lam * math.sqrt(fc) * MPA_A_KPA * bw * d
+
+
 def punzonamiento(qu, B, L, c1, c2, d, fc, lam=1.0, posicion="interna") -> dict:
     """Cortante en dos direcciones alrededor de la columna (sección a d/2).
 
@@ -69,12 +86,7 @@ def punzonamiento(qu, B, L, c1, c2, d, fc, lam=1.0, posicion="interna") -> dict:
     b1, b2, b0 = perimetro_critico(c1, c2, d, posicion)
     Vu = qu * (B * L - b1 * b2)
     beta = max(c1, c2) / min(c1, c2)
-    k = lam * math.sqrt(fc) * MPA_A_KPA * b0 * d
-    Vc = min(
-        0.17 * (1 + 2 / beta) * k,
-        0.083 * (alpha_s * d / b0 + 2) * k,
-        0.33 * k,
-    )
+    Vc = resistencia_dos_direcciones(b0, d, fc, beta, alpha_s, lam)
     phiVc = PHI_CORTANTE * Vc
     return {"Vu": Vu, "Vc": Vc, "phiVc": phiVc, "b0": b0, "alpha_s": alpha_s,
             "posicion": posicion, "relacion": Vu / phiVc, "cumple": Vu <= phiVc}
@@ -89,7 +101,7 @@ def cortante_una_direccion(qu, lado, ancho, c, d, fc, lam=1.0) -> dict:
     """
     x = max(0.0, (lado - c) / 2 - d)
     Vu = qu * ancho * x
-    Vc = 0.17 * lam * math.sqrt(fc) * MPA_A_KPA * ancho * d
+    Vc = resistencia_una_direccion(ancho, d, fc, lam)
     phiVc = PHI_CORTANTE * Vc
     return {"Vu": Vu, "Vc": Vc, "phiVc": phiVc,
             "relacion": Vu / phiVc, "cumple": Vu <= phiVc}

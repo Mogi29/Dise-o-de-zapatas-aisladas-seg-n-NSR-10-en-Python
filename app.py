@@ -17,6 +17,7 @@ MODULOS = {
     "Cimentaciones": [
         st.Page("paginas/zapatas.py", title="Zapatas aisladas", icon=":material/foundation:"),
         st.Page("paginas/pilotes.py", title="Pilotes", icon=":material/vertical_align_bottom:"),
+        st.Page("paginas/grupo_pilotes.py", title="Grupos de pilotes", icon=":material/view_module:"),
     ],
     "Estructuras de contención": [
         st.Page("paginas/muros.py", title="Muros de contención", icon=":material/fence:"),

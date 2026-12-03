@@ -16,6 +16,9 @@ MODULOS = [
     ("paginas/pilotes.py", "Pilotes", ":material/vertical_align_bottom:",
      "Capacidad axial de un pilote individual por punta y fricción (Meyerhof, Vesić, alfa, beta "
      "y lambda) con los factores de la NSR-10, fricción negativa, asentamiento y carga lateral."),
+    ("paginas/grupo_pilotes.py", "Grupos de pilotes", ":material/view_module:",
+     "Capacidad del grupo con la NSR-10 (suma, bloque y eficiencia), reparto de la carga con el dado "
+     "rígido, asentamiento del grupo y diseño estructural del dado y de los pilotes."),
     ("paginas/muros.py", "Muros de contención", ":material/fence:",
      "Muros en voladizo y de gravedad: volcamiento, deslizamiento, excentricidad y capacidad "
      "portante con la Tabla H.6.9-1, sismo con Mononobe-Okabe y refuerzo del muro en voladizo."),
@@ -48,7 +51,7 @@ st.markdown(
 
 st.subheader("En preparación")
 st.markdown(
-    "- Grupos de pilotes (eficiencia y falla en bloque) y diseño estructural del pilote.\n"
+    "- Pilotes: curvas p-y no lineales, capacidad a tracción y flexión del pilote con la carga lateral.\n"
     "- Licuación de arenas a partir del SPT.\n"
     "- Asentamientos de una cimentación cualquiera en su propia página.\n"
     "- Taludes con sobrecargas, nivel freático inclinado y sismo seudoestático.\n"

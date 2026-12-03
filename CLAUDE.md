@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 145 pruebas (unos 13 s; las de taludes son las lentas)
+pytest -v                      # 169 pruebas (unos 13 s; las de taludes son las lentas)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -21,7 +21,7 @@ python ejemplos/ejemplo_perfil.py
 - Al terminar un cambio: actualizar el README (tabla "Qué hace", tabla de validación, supuestos, hoja de ruta) si corresponde.
 - Comentarios, nombres de variables y documentación en español. Cada chequeo cita su numeral de la NSR-10.
 - Para mover archivos usar `git mv`, para conservar el historial.
-- Para revisar la app sin navegador (`streamlit.testing.v1`): `at = AppTest.from_file("app.py"); at.run(); at.switch_page("paginas/muros.py"); at.run()` y revisar `at.exception`. Si la app ya está corriendo y se cambió la librería, `ayuda_app.py` o `utilidades_app.py`, hay que reiniciar Streamlit: solo recarga las páginas.
+- Para revisar la app sin navegador (`streamlit.testing.v1`): `at = AppTest.from_file("app.py"); at.run(); at.switch_page("paginas/muros.py"); at.run()` y revisar `at.exception`. Si la app ya está corriendo y se cambió la librería, `ayuda_app.py` o `utilidades_app.py`, hay que reiniciar Streamlit: solo recarga las páginas. Los botones ? se prueban de a uno, con un `AppTest` nuevo para cada botón: si se hace clic en varios en la misma sesión se abren varios `st.dialog` a la vez y Streamlit da `StreamlitDuplicateElementId`, que no es un error de la app.
 - Los archivos y scripts con barras invertidas (LaTeX de `ayuda/`, `\n` dentro de cadenas) se escriben con las herramientas Write o Edit, no con heredocs de Bash: en este equipo el heredoc convirtió `\\` en `\`, y `\t` y `\a` quedaron como caracteres de control en `ayuda/nsr10.md`.
 - **Integración continua:** `.github/workflows/pruebas.yml` corre `pytest` con Python 3.10 y 3.13 en cada push (insignia en el README). Python 3.9 ya no existe en los servidores de GitHub; por eso `requires-python = ">=3.10"`. Estado de la última corrida: `https://api.github.com/repos/Mogi29/geotecnia-nsr10/actions/runs?per_page=1`.
 
@@ -63,21 +63,32 @@ geotecnia_nsr10/
     asentamiento.py      asentamiento de un pilote: acortamiento, punta y fuste (Das); repartir_carga
     lateral.py           pilote sobre resortes de Winkler (nh·z o k constante) por elementos finitos de viga;
                          comprobación con Matlock y Reese o con la viga semi-infinita (Hetényi)
+    grupo.py             GrupoPilotes (n1 × n2, separación s); eficiencias (Das, Tabla 11.17 y Ec. 11.118);
+                         bloque con Nc* de la Figura 11.41 digitalizada; capacidad_grupo (H.4.4.1);
+                         cargas_en_pilotes (dado rígido); asentamiento del grupo (Vesić, Meyerhof con SPT,
+                         CPT) y consolidacion_grupo (carga a 2L/3 repartida 2:1)
+    dado.py              cargas_por_pilote; disenar_dado (C.15: punzonamiento de la columna y del pilote,
+                         cortante con C.15.5.4, flexión, despiece); disenar_pilote (C.15.11, Tabla C.15.11-1)
   estructural/           concreto reforzado, reutilizable en muros y dados de pilotes
     concreto.py          punzonamiento (interna/borde/esquinera), cortante en una dirección,
-                         flexión (Whitney, et >= 0.005), acero mínimo, banda central
+                         flexión (Whitney, et >= 0.005), acero mínimo, banda central;
+                         resistencia_dos_direcciones y resistencia_una_direccion (Vc, también para el dado)
     barras.py            barras #4 a #8 (diámetro, área, masa kg/m), selección de barra y separación;
                          barra_por_metro (refuerzo por metro de losa o muro)
-    despiece.py          longitud de desarrollo recta y con gancho, cartilla de hierros, cantidades
+    despiece.py          longitud de desarrollo recta y con gancho, cartilla de hierros (tabla_despiece,
+                         común a la zapata y al dado), cantidades
 tests/                   test_perfil, test_capacidad, test_capacidad_perfil, test_concreto, test_despiece,
                          test_diseno, test_spt, test_asentamientos, test_empujes, test_taludes, test_muros,
-                         test_pilotes
+                         test_pilotes, test_grupo_pilotes
 ejemplos/                ejemplo_basico.py (q_adm dada y suelo homogéneo), ejemplo_perfil.py (perfil y zapata con NF)
 app.py                   enrutador de la app: st.navigation con los módulos agrupados por secciones
-paginas/                 inicio, zapatas, pilotes, muros, empujes, taludes, spt y ayuda (una página por módulo)
+paginas/                 inicio, zapatas, pilotes, grupo_pilotes, muros, empujes, taludes, spt y ayuda
+                         (una página por módulo)
 ayuda/                   un archivo Markdown por tema de ayuda (texto propio, ecuaciones en LaTeX)
 ayuda_app.py             ARBOL de temas, encabezado (título + botón ?), ventana de ayuda y buscador
-utilidades_app.py        COLUMNAS, estratos_desde_tabla, COLORES_ESTRATOS, mostrar_tabla (comunes a las páginas)
+utilidades_app.py        COLUMNAS, estratos_desde_tabla, COLORES_ESTRATOS, mostrar_tabla (comunes a las páginas);
+                         entradas_metodos_pilote, entradas_asentamiento_pilote y entradas_factores_seguridad
+                         (los mismos datos en las páginas de pilotes y de grupos)
 .github/workflows/       pruebas.yml (CI)
 ```
 
@@ -107,7 +118,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 
 ## Decisiones técnicas tomadas
 
-- **Norma:** NSR-10 Título C para el concreto (equivalente en estos chequeos a ACI 318-08) y Título H para la geotecnia: factores de seguridad de capacidad portante (Tabla H.4.7-1), pilotes (H.4.4, H.4.7.2 y H.4.7.3), muros (H.6 y Tabla H.6.9-1), coeficiente sísmico (H.5.2.5) y taludes (Tabla H.2.4-1). Los numerales se verificaron en `../libros/NSR-10.pdf`; `ayuda/nsr10.md` tiene la lista.
+- **Norma:** NSR-10 Título C para el concreto (equivalente en estos chequeos a ACI 318-08) y Título H para la geotecnia: factores de seguridad de capacidad portante (Tabla H.4.7-1), pilotes (H.4.4, H.4.7.2 y H.4.7.3), grupos de pilotes (H.4.4.1, H.4.8.4 y H.4.9.2), muros (H.6 y Tabla H.6.9-1), coeficiente sísmico (H.5.2.5) y taludes (Tabla H.2.4-1). Los numerales se verificaron en `../libros/NSR-10.pdf`; `ayuda/nsr10.md` tiene la lista.
 - **Nivel freático en la capacidad portante:** q = σ'(Df) y γ_eq = [σ'(Df + B) − σ'(Df)] / B. Esto reproduce exactamente los casos I, II y III de Das y funciona con varios estratos. c y φ son los del estrato de apoyo; si hay un cambio de estrato entre Df y Df + B solo se emite un aviso (Meyerhof y Hanna está pendiente). El perfil debe llegar al menos hasta Df + B, si no se lanza `ValueError`.
 - **Con momentos**, el diseño estructural usa la presión última máxima como si fuera uniforme. Es conservador y está documentado como limitación.
 - **Posición de la columna:** en una zapata aislada centrada la columna siempre es interna (αs = 40). `concreto.punzonamiento(..., posicion="borde"|"esquinera")` ya calcula el perímetro de 3 o 2 lados con αs de 30 o 20, pero el diseño completo no lo usa todavía. Queda listo para las zapatas medianeras. No incluye la transferencia de momento por excentricidad del cortante (C.11.11.7).
@@ -117,6 +128,8 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 - **Asentamientos:** Schmertmann integra con el punto medio en tramos que respetan el pico de Iz y las fronteras de estratos (exacto con E constante por estrato). La consolidación usa Δσ de Boussinesq bajo el centro con la presión neta q − σ(Df).
 - **Muros:** origen en la punta de la puntera y momentos respecto a ella. Voladizo: Rankine sobre el trasdós virtual (vertical por el extremo del talón), H' = H + talón·tan α y empuje inclinado α; el suelo sobre el talón es peso estabilizante. Gravedad: Coulomb sobre la cara trasera prolongada hasta la base, δ = 2φ/3 por defecto, sin contar el suelo sobre la cara trasera ni sobre el talón. Sismo: incremento de Mononobe-Okabe a 0.6H' más la inercia kh·W del muro y del suelo sobre el talón, con los pesos por (1 − kv). Deslizamiento con k1 = k2 = 2/3 y **sin** pasivo (H.6.7 b); el FS con pasivo solo se informa. La sobrecarga vertical sobre el talón solo entra en la capacidad portante. Capacidad portante: Meyerhof para franja con B' = B − 2e, q = γ·D y factores de inclinación de Meyerhof. Diseño del voladizo con B.2.4-2 y B.2.4-7 (esta solo si kh > 0): la pantalla con su propio empuje de Rankine; puntera y talón con la presión de contacto mayorada, integrada numéricamente. Das 8.1 usa Ka = 0.3532 de su tabla (Rankine da 0.3495): la prueba lo impone con `Relleno(Ka=...)`.
 - **Pilotes:** un pilote individual. La punta y el fuste se evalúan por separado y con FS distintos (H.4.4 y H.4.4.1): punta con la Tabla H.4.7-1 (3.0 / 2.5 / 1.5) y fuste con los valores de diseño de la Tabla H.2.4-1 (1.50 / 1.25 / 1.10), como pide H.4.7.2; `FS_punta` y `FS_fuste` aceptan otros valores (con pruebas de carga se pueden bajar hasta el 80 %, H.4.7.3). Q_adm = Qp/FSp + Qs/FSs y Q_adm neta = Q_adm − Qn. La Ec. H.4.7-2 (τL = 2/3 τF) se interpreta como tan δ' = 2/3 tan φ' y adhesión 2/3 c'; `relacion_delta` permite usar δ' = r·φ' como Das. Arcilla: α de la Ec. H.4.7-3 por defecto, α de Das, β o λ (λ exige que todo el fuste sea arcilla). Arena: K = 1.0, 1.2 o 1.4 veces K0 = 1 − sen φ' según el tipo de pilote (valores medios de los rangos de Das) y σ'v constante por debajo de L' = 15D, medido desde la superficie; el fuste solo se parte en L' si allí hay suelo con fricción. La fricción se integra exacta por tramos. Meyerhof: Nq* interpolado en escala logarítmica, solo de 20° a 45° (fuera de ese rango el error pide Vesić), con el límite ql. Vesić necesita E en el estrato de la punta; en arcilla Irr = 347 cu/pa − 33, entre 1 y 300. Son avisos, no errores: punta limitada por ql, suelo c-φ en la punta, Vesić fuera de 25° a 45° y cambio de estrato a menos de 4D bajo la punta. Fricción negativa: el usuario da el plano neutro; los tramos de arriba suman Qn y no resistencia. Asentamiento (Das): la carga se reparte entre punta y fuste en proporción a Qp y Qs, con ξ = 0.6 e Iwp = 0.85 por defecto; la página usa Q + Qn. Carga lateral: elementos de viga de Hermite sobre resortes de Winkler (matriz consistente con Gauss de 4 puntos), resueltos con Cholesky en banda en Python puro, porque la librería no tiene dependencias (`dependencies = []`). Convención de Das: M positivo actúa en el sentido de H; con cabeza empotrada se anula el giro y se ignora M. Se compara con Matlock y Reese (k = nh·z, cabeza en la superficie, L ≥ 5T) o con la viga semi-infinita (k constante, βL ≥ π). Solo se mal condiciona con E absurdos (1e12).
+- **Grupos de pilotes:** n1 × n2 pilotes iguales con la misma separación s en x y en y (Das, Figura 11.37); el bloque mide (n1 − 1)s + D por (n2 − 1)s + D. La capacidad (H.4.4.1 b) es la menor de la suma de los pilotes, el bloque y la suma por la eficiencia η ≤ 1, que se aplica al grupo completo y no a subgrupos (Converse-Labarre por defecto; también Los Angeles, Seiler y Keeney, el bloque simplificado de la Ec. 11.118 o "ninguna", para pilotes de punta). Bloque: en arcilla, cu en el perímetro y cu Nc* en la base, con Nc* de la Figura 11.41 digitalizada (o el que dé el usuario); en suelos con fricción, la fricción unitaria y la qp del pilote. El bloque usa los FS de H.4.7: la base con el de la punta y el perímetro con el del fuste. La carga de arrastre del grupo es n Qn (conservador). Reparto con el dado rígido, por elasticidad: P/n ± Mx x/Σx² ± My y/Σy²; con una sola fila en una dirección no se acepta momento en esa dirección (`ValueError`). Asentamiento elástico: Vesić √(Bg/D) se, Meyerhof con N60 e I = 1 − L/(8Bg) ≥ 0.5, y CPT. Consolidación (Das): carga neta a z_cabeza + 2L/3 repartida 2:1, cada estrato con Cc en su punto medio (así se reproduce el ejemplo 11.20) o en subcapas.
+- **Dado y pilote (C.15):** el dado es una zapata sobre pilotes. Las reacciones mayoradas (1.4D y 1.2D + 1.6L) salen solo de las cargas de la columna, repartidas con el dado rígido y concentradas en el centro de cada pilote (C.15.2.3); el peso propio del dado no entra porque se cancela con su propio peso en cortantes y momentos, y las reacciones de tracción no se restan. Borde por defecto D (no menos de D/2 + 7.5 cm); recubrimiento inferior de 0.15 m, que incluye los 0.10 m de empotramiento del pilote. Se busca la menor h desde 0.40 m, en pasos de 5 cm, que cumple el punzonamiento de la columna (αs = 40) y del pilote más exigido (sección recortada por los bordes del dado, αs = 40, 30 o 20; el pilote circular como un cuadrado de igual área), el cortante en una dirección a d de la cara con la fracción de C.15.5.4, la flexión en la cara de la columna y los 300 mm sobre el refuerzo (C.15.7). Siempre se usa C.11.11 con C.15.5.4; si hay pilotes a menos de 2(h − empotramiento) del eje de la columna solo se avisa que C.15.5.3 también permite el puntal-tensor. Las barras de una dirección sin momento (dado de una sola fila) no requieren anclaje, porque no tienen tracción calculada (C.12.1.1). El refuerzo del pilote se ancla en el dado (C.15.11.2) con h − empotramiento − 7.5 cm disponibles. Pilote: esfuerzos axiales de C.15.11.3 (Ec. C.15-2 a C.15-6; si hay tracción se arma en toda la longitud), Tabla C.15.11-1 para los vaciados en sitio, C.15.11.5.4 para los prefabricados, separación libre de C.7.6.3 y φPn,max de la Ec. C.10-2 solo como referencia; C.21.12.4.4 (DES) y la flexión de C.15.11.4 son avisos. En la página, el diseño del dado y del pilote se repite hasta 3 veces para que el anclaje en el dado se revise con la barra que resulta del pilote, y las cargas de los pilotes incluyen el peso del dado y del relleno encima. El asentamiento del grupo en la página es el mayor de los elásticos (Vesić con el se del pilote bajo Q/n + Qn; Meyerhof y CPT solo si se dan N60 o qc) más la consolidación con la carga neta Q − σ'(z_cabeza) × área del dado, y se compara con un máximo que da el usuario (50 mm por defecto; H.4.9.2 limita el total calculado a 20 años a 300 mm o 150 mm).
 - **App y ayuda:** el usuario usa sobre todo GEO5 y le gustan sus módulos y su ayuda con el signo ?. La app sigue esa idea: módulos en el menú lateral (`st.navigation` con secciones) y ayuda en tres niveles: `help=` en cada dato, botón ? por cuadro que abre `st.dialog` con la teoría, y página de ayuda con árbol y buscador (el tema va en `?tema=`). Los textos son propios; de GEO5 solo se toman ideas. Detalles de Streamlit 1.67: `encabezado` usa `st.container(horizontal=True)` porque con `st.columns` el botón ? quedaba sin espacio en columnas angostas; las tablas de resultados van con `mostrar_tabla`, que pasa `placeholder="—"` (`st.dataframe` escribe None en las celdas vacías y el `na_rep` del Styler no lo cambia). La clave del botón ? sale del tema y del título, así que dos `encabezado` con el mismo título y tema en una página dan `StreamlitDuplicateElementKey`. Los valores por defecto de cada página deben dar un caso que cumpla, para que la demostración se vea bien.
 - **Inspiración de alcance:** GEO5 (programas separados que comparten el suelo). Nombre, interfaz y textos propios; sus manuales de verificación solo sirven para comparar resultados.
 
@@ -157,8 +170,15 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 | Das 11.11, perfil HP de 25 m en arena, nh = 12 000 kN/m³ | T = 1.16 m; 8 mm en la cabeza con Qg = 53.6 kN; Mmax = 240.2 kN·m con Qg = 268.2 kN |
 | Viga semi-infinita (Hetényi), cabeza libre y empotrada | y0 = 2Hβ/k y Hβ/k, Mmax = 0.3224 H/β, M0 = −H/(2β); elementos finitos con error menor que 1e-5 |
 | Matlock y Reese con momento en la cabeza y con cabeza empotrada | Elementos finitos dentro del 0.5 % |
+| Das 11.18, grupo de 3 × 4 pilotes de 356 mm en dos arcillas | Suma 14 297 kN (libro 14 011 con α = 0.51); bloque 19 208 kN con Nc* = 8.73 (19 217 kN con el 8.75 del libro) |
+| Das 11.19, Vesić con Bg = 7D | 52.09 mm con se = 19.69 mm (libro); 52.44 mm con se = 19.82 mm |
+| Das 11.20, consolidación del grupo en tres arcillas | 162.4 + 15.7 + 5.4 = 183.5 mm |
+| Eficiencias de un grupo de 3 × 3, D = 0.4, s = 1.2 | Converse-Labarre 0.7269, Los Angeles 0.7918, Seiler y Keeney 0.7087, bloque 0.990 |
+| Dado rígido de 3 × 2, s = 1.5, P = 1800, Mx = 270, My = 135 | 375 / 225 kN |
+| Dado de 2 × 2, D = 0.5, s = 1.5, PD = 1200, PL = 600, f'c = 28 | B = L = 2.50 m, h = 0.65 m (con 0.60 falla el punzonamiento), Mu = 600 kN·m |
+| Pilote vaciado en sitio, D = 0.5, L = 15, DMO | 5 #5 (995 mm²) en los 7.50 m superiores; estribos #3 cada 75 mm en 1.20 m |
 
-**Validación con libros:** Das ya está en `../libros`. Los muros se validaron con sus ejemplos 8.1 y 8.2 y los pilotes con los ejemplos 11.1 a 11.5, 11.7, 11.10 y 11.11 (capítulos 8 y 11 de la edición SI). Dos errores del libro, documentados en `tests/test_pilotes.py`: en el 11.1(b) escribe σ'o = 139.96 kPa, pero su propia fórmula da 157.49 kPa, y por eso su Qp es 1559 kN en vez de 1738 kN; en el 11.10 calcula se1 = 3.53 mm pero suma 3.35 mm, y su total es 19.69 mm en vez de 19.82 mm. Falta validar la zapata y la capacidad portante con un ejemplo resuelto del libro.
+**Validación con libros:** Das ya está en `../libros`. Los muros se validaron con sus ejemplos 8.1 y 8.2, los pilotes con los ejemplos 11.1 a 11.5, 11.7, 11.10 y 11.11 y los grupos con los ejemplos 11.18 a 11.20 (capítulos 8 y 11 de la edición SI). Dos errores del libro, documentados en `tests/test_pilotes.py`: en el 11.1(b) escribe σ'o = 139.96 kPa, pero su propia fórmula da 157.49 kPa, y por eso su Qp es 1559 kN en vez de 1738 kN; en el 11.10 calcula se1 = 3.53 mm pero suma 3.35 mm, y su total es 19.69 mm en vez de 19.82 mm. En los grupos (documentado en `tests/test_grupo_pilotes.py`): en el 11.18 toma α = 0.51 aunque su tabla interpolada da 0.525, por eso su suma es 14 011 kN y no 14 297 kN, y lee Nc* = 8.75 donde la figura digitalizada da 8.73; el 11.19 arrastra el se = 19.69 mm del 11.10. Falta validar la zapata y la capacidad portante con un ejemplo resuelto del libro.
 
 ## Libros disponibles en `../libros`
 
@@ -189,6 +209,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 21. Módulo de muros de contención: estabilidad y diseño estructural
 22. App por módulos con ayuda en tres niveles; páginas de muros, empujes y SPT
 23. Módulo de pilotes: capacidad axial con la NSR-10, asentamiento y carga lateral
+24. Grupos de pilotes: capacidad, asentamiento, dado y diseño estructural del pilote
 
 ## Pendientes, en orden sugerido
 
@@ -197,7 +218,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 3. **Taludes:** sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon).
 4. **Página de asentamientos** en la app (la librería ya existe) y **exportar la memoria de cálculo** a Word o PDF.
 5. **Demo en Streamlit Community Cloud** (share.streamlit.io). El usuario conecta su cuenta.
-6. **Licuación** (Idriss y Boulanger con SPT, NSR-10 Título H; usa `ensayos/`), con su página y su tema de ayuda, y la **segunda parte de pilotes**: grupos (eficiencia, falla en bloque y asentamiento del grupo; H.4.4.1), diseño estructural del pilote y del dado (reusar `estructural/`), curvas p-y no lineales, capacidad a tracción y punta cerca de un cambio de estrato (hoy solo da un aviso).
+6. **Licuación** (Idriss y Boulanger con SPT, NSR-10 Título H; usa `ensayos/`), con su página y su tema de ayuda. Los grupos de pilotes, el dado y el diseño estructural del pilote ya están; faltan en pilotes: curvas p-y no lineales, capacidad a tracción, punta cerca de un cambio de estrato (hoy solo da un aviso), flexocompresión del pilote con la carga lateral (C.15.11.4), dado con puntal-tensor (Apéndice C-A), punzonamiento combinado de pilotes cercanos y C.15.8.
 7. **CPT** (Robertson) en `ensayos/`.
 8. **Modo revisión** de zapatas: el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
 9. Capacidad portante en suelos estratificados (Meyerhof y Hanna); redimensionar B por asentamiento.
@@ -208,4 +229,4 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 
 El foco principal es la **geotecnia**, que el usuario domina. La parte estructural (concreto, muros, pórticos) acompaña. Se descartó por ahora *Functional Programming in Scala*: las ideas de funciones puras se aplican en Python.
 
-Zapatas → perfil de suelo → ensayos y asentamientos → empujes y muros → taludes → pilotes (hecho) y licuación → confiabilidad (Monte Carlo, Phoon). En paralelo, si hay tiempo: viga sobre fundación elástica (Winkler; `pilotes/lateral.py` ya tiene el elemento de viga sobre resortes y el solucionador en banda, que se pueden reutilizar para vigas de cimentación) y análisis matricial de pórticos 2D con resortes de suelo.
+Zapatas → perfil de suelo → ensayos y asentamientos → empujes y muros → taludes → pilotes y grupos de pilotes (hecho) y licuación → confiabilidad (Monte Carlo, Phoon). En paralelo, si hay tiempo: viga sobre fundación elástica (Winkler; `pilotes/lateral.py` ya tiene el elemento de viga sobre resortes y el solucionador en banda, que se pueden reutilizar para vigas de cimentación) y análisis matricial de pórticos 2D con resortes de suelo.

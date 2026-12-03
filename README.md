@@ -8,6 +8,7 @@ Módulos completos:
 
 - **Zapatas aisladas** de concreto reforzado (Títulos H y C): capacidad portante, dimensionamiento en planta, cortante, flexión, refuerzo, despiece y asentamientos.
 - **Muros de contención** en voladizo y de gravedad: empujes, volcamiento, deslizamiento, capacidad portante, condición sísmica y diseño estructural del muro en voladizo.
+- **Pilotes**: capacidad axial de un pilote individual por punta y fricción con los factores de seguridad de la NSR-10 (H.4.7), fricción negativa, asentamiento elástico y carga lateral.
 - **Empujes de tierras**, **estabilidad de taludes**, **ensayo SPT** y **asentamientos**, sobre un perfil de suelo con nivel freático.
 
 La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres niveles: el signo ? de cada dato, un botón ? en cada cuadro que abre la teoría y una página de ayuda con buscador.
@@ -30,6 +31,11 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Muros: empuje | Rankine sobre el trasdós virtual (voladizo) o Coulomb sobre la cara trasera (gravedad), con relleno inclinado y sobrecarga; incremento sísmico de Mononobe-Okabe a 0.6H e inercia del muro | Das, muros de contención; NSR-10 H.6.8 y H.5.2.5 |
 | Muros: estabilidad | Volcamiento (MR/Mo y e/B), deslizamiento sin empuje pasivo, presiones de contacto (trapecio o triángulo) y capacidad portante con carga excéntrica e inclinada (B' = B − 2e) | NSR-10 Tabla H.6.9-1, H.6.7 y Tabla H.4.7-1 |
 | Muros en voladizo: diseño | Pantalla, puntera y talón a flexión y cortante con 1.2D + 1.6H + 1.6L y 0.9D + 1.0E + 1.6H; acero horizontal de la pantalla y de repartición de la base | NSR-10 B.2.4, C.14.1.2, C.14.3, C.7.12 |
+| Pilotes: punta | Meyerhof (Nq* con el límite ql) y Vesić (índice de rigidez reducido) en arena y en arcilla; correlaciones con el SPT (Meyerhof, Briaud) | Das, cap. 11 |
+| Pilotes: fricción | K σ'v tan δ' con profundidad crítica 15D y tan δ' = 2/3 tan φ' de la NSR-10; en arcilla alfa (NSR-10 Ec. H.4.7-3 o Das), beta y lambda; integración exacta por tramos | Das, cap. 11; NSR-10 H.4.7.2 |
+| Pilotes: capacidad admisible | Qp/FS punta + Qs/FS fuste − Qn, con fricción negativa sobre el plano neutro | NSR-10 H.4.4, Tablas H.4.7-1 y H.2.4-1 |
+| Pilotes: asentamiento | Vesić: acortamiento del pilote, punta y fuste | Das, cap. 11 |
+| Pilotes: carga lateral | Viga sobre resortes de Winkler (k = nh z o constante) por elementos finitos, cabeza libre o empotrada; comprobación con Matlock y Reese | Das, cap. 11 |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
@@ -222,16 +228,55 @@ Talón (cara superior): Mu = 220.3 kN·m/m, Vu = 123.5 kN/m (phiVc = 258.3), d =
 
 `MuroGravedad` describe un muro de gravedad (cuerpo trapecial sobre una base opcional) y usa Coulomb sobre la cara trasera.
 
+### Pilotes
+
+Capacidad axial de un pilote individual sobre el perfil de suelo, con la punta y la fricción por separado y sus factores de seguridad de la NSR-10. En arcillas no drenadas se pone `phi=0` y `c=cu`.
+
+```python
+from geotecnia_nsr10.pilotes import Pilote, analisis_lateral, capacidad_pilote
+from geotecnia_nsr10.suelo import Estrato, PerfilSuelo
+
+perfil = PerfilSuelo([Estrato(6, 16, 16.5, c=25, nombre="Arcilla blanda"),
+                      Estrato(16, 19, 20, phi=34, E=50000, nombre="Arena densa")], nivel_freatico=2)
+pilote = Pilote(D=0.6, L=15)             # pila preexcavada de concreto, f'c = 21 MPa
+r = capacidad_pilote(perfil, pilote)      # Meyerhof en la punta, alfa de la NSR-10 en la arcilla
+print(r.resumen())
+lat = analisis_lateral(pilote, H=30, nh=6250)   # k = nh z, cabeza libre
+print(lat.resumen())
+```
+
+```
+Punta en Arena densa, z = 15.00 m, sigma'_v = 150.5 kPa
+Método de punta: Meyerhof (Nq* = 115, q'Nq* = 17,304, ql = 3,878)
+qp = 3878.4 kPa, Qp = 1096.6 kN
+...
+ z sup  z inf  estrato          método                           f sup   f inf    Q [kN]
+  0.00   2.00  Arcilla blanda   alfa NSR = 0.889                  22.2    22.2      83.7
+  2.00   6.00  Arcilla blanda   alfa NSR = 0.889                  22.2    22.2     167.5
+  6.00   9.00  Arena densa      K = 0.44, tan d = 2/3 tan phi     11.6    17.7      83.0
+  9.00  15.00  Arena densa      K = 0.44, tan d = 2/3 tan phi     17.7    17.7     200.3
+Qs = 534.5 kN
+Qu = Qp + Qs = 1631.1 kN
+Q_adm = Qp/3 + Qs/1.5 = 721.9 kN (FS global equivalente 2.26)
+...
+k = nh z con nh = 6250 kN/m3; T = (EI/nh)^(1/5) = 1.854 m; pilote largo (L/T = 8.1 >= 5)
+Desplazamiento de la cabeza: 3.39 mm
+Momento máximo: 42.9 kN·m a z = 2.45 m
+```
+
+Otras opciones: `metodo_punta="vesic"`, `metodo_arcilla="alfa_das"`, `"beta"` (con `phi_R`) o `"lambda"`, `K` y `relacion_delta` propios, `z_neutro` para la fricción negativa y `condicion="maxima"` o `"sismo"`. `asentamiento_pilote` da el asentamiento elástico y `punta_spt` y `friccion_spt` las correlaciones con el SPT.
+
 ### Interfaz web
 
 ```bash
 streamlit run app.py
 ```
 
-La app está organizada por módulos, como una suite de programas de geotecnia: el menú lateral agrupa **Cimentaciones** (zapatas aisladas), **Estructuras de contención** (muros y empujes), **Estabilidad** (taludes), **Ensayos de campo** (SPT) y **Ayuda**. La página de inicio muestra los módulos como tarjetas.
+La app está organizada por módulos, como una suite de programas de geotecnia: el menú lateral agrupa **Cimentaciones** (zapatas aisladas y pilotes), **Estructuras de contención** (muros y empujes), **Estabilidad** (taludes), **Ensayos de campo** (SPT) y **Ayuda**. La página de inicio muestra los módulos como tarjetas.
 
 - **Zapatas aisladas:** planta con el perímetro crítico de punzonamiento, chequeos, refuerzo, despiece con cantidades de obra y memoria de cálculo. La presión admisible se da directamente, se calcula con un suelo homogéneo o con un **perfil de suelo** editable (con nivel freático, columna estratigráfica, diagramas de esfuerzos y asentamientos).
 - **Muros de contención:** datos por pestañas (geometría, relleno, suelo de fundación, cargas y sismo, materiales); dibujo del muro con el diagrama de empuje, las fuerzas y la presión de contacto; chequeos de la NSR-10 en condición estática y sísmica, tabla de fuerzas, diseño del refuerzo y memoria.
+- **Pilotes:** datos por pestañas (perfil, pilote, cargas, métodos y factores de seguridad); capacidad por punta y fricción con el dibujo del pilote en el perfil, la fricción unitaria y la resistencia acumulada; tabla de fricción por tramos y comparación de métodos (Meyerhof, Vesić, alfa, beta, lambda y SPT); asentamiento; carga lateral con las gráficas de desplazamiento, momento, cortante y reacción del suelo; memoria de cálculo.
 - **Empujes de tierras:** diagrama de presiones de Rankine sobre el perfil (suelo y agua) y calculadora de coeficientes de Rankine, Coulomb y Mononobe-Okabe.
 - **Taludes:** círculo crítico con Bishop simplificado o Fellenius, FS de los dos métodos sobre el mismo círculo, y dibujo de estratos, nivel freático, dovelas y superficie de falla.
 - **Ensayo SPT:** correcciones del número de golpes, correlaciones (φ, Dr, su, E) y gráficas con la profundidad.
@@ -271,6 +316,17 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Muro de gravedad con Coulomb (θ = 15°, δ = 2φ/3) | Ka = 0.4023, ΣV = 360.8 kN/m, FS volcamiento 2.67, deslizamiento 1.37 sin pasivo y 2.84 con pasivo, e = 0.483 m | Das, ejemplo 8.2 |
 | Pantalla de 4 m, relleno horizontal φ = 30° | Mu = 1.6 × 64 kN·m/m, Vu = 1.6 × 48 kN/m | Cálculo manual |
 | Mononobe-Okabe en el trasdós virtual, φ = 30°, kh = 0.15 | KAE = 0.4329, incremento a 0.6H | Cálculo manual |
+| Pilote de 0.45 × 0.45 m en arena φ = 35°, L = 15 m: punta de Meyerhof | Qp = 1014 kN (limitada por ql) | Das, ejemplo 11.1 |
+| El mismo pilote con Vesić (Es = 250 pa) | Ir = 56, Irr = 41.3, Qp = 1738 kN (el libro usa un σ'o que no sale de su fórmula y da 1559 kN) | Das, ejemplo 11.1 |
+| Tubo de 406 mm en arcilla, cu = 100 kPa en la punta | Qp = 116.5 kN (Meyerhof), 149.0 kN (Vesić, Irr = 300) | Das, ejemplo 11.2 |
+| SPT: N60 = 24 en la punta, N60 = 15 en el fuste | Qp = 893 y 575 kN; Qs = 556 y 911 kN (Meyerhof y Briaud) | Das, ejemplos 11.3 y 11.4 |
+| Fricción en arena con K = 1.3, δ' = 0.8φ' y L' = 15D | Qs = 1659 kN | Das, ejemplo 11.5 |
+| Fricción en arcilla de tres estratos, L = 30 m | alfa 1538 kN, lambda 1727 kN, beta 2670 kN | Das, ejemplo 11.7 |
+| Fricción en arena con NF, tan δ' = 2/3 tan φ' (NSR-10) y adhesión 2/3 c' | Igual a la integración manual del diagrama de σ'v | Cálculo manual |
+| Asentamiento de un pilote octogonal de 21 m | se1 = 3.53 mm, se2 = 15.5 mm, se3 = 0.84 mm | Das, ejemplo 11.10 |
+| Perfil HP de 25 m en arena, nh = 12 000 kN/m³ | T = 1.16 m, 8 mm en la cabeza con 53.6 kN, Mmax = 0.772 Qg T | Das, ejemplo 11.11 (Matlock y Reese) |
+| Viga semi-infinita sobre resortes, cabeza libre y empotrada | y0 = 2Hβ/k y Hβ/k, Mmax = 0.3224 H/β, M0 = H/2β | Solución exacta (Hetényi) |
+| Pilote casi rígido con k constante | y0 = 4H/(kL), giro −6H/(kL²) | Equilibrio de cuerpo rígido |
 
 ```bash
 pytest -v
@@ -297,6 +353,11 @@ geotecnia_nsr10/
     geometria.py         muros en voladizo y de gravedad: secciones, áreas y centroides
     estabilidad.py       empujes, fuerzas, volcamiento, deslizamiento y capacidad portante
     diseno.py            refuerzo de la pantalla, la puntera y el talón
+  pilotes/
+    geometria.py         sección, tipo de pilote y módulo de elasticidad
+    capacidad.py         punta, fricción por tramos, fricción negativa y FS de la NSR-10
+    asentamiento.py      asentamiento elástico de Vesić
+    lateral.py           carga lateral: viga sobre resortes de Winkler por elementos finitos
   superficiales/         cimentaciones superficiales
     capacidad.py         capacidad portante (también con carga inclinada)
     dimensionamiento.py  dimensiones en planta y presiones de contacto
@@ -308,7 +369,7 @@ geotecnia_nsr10/
 tests/                   pruebas con pytest
 ejemplos/                scripts de ejemplo
 app.py                   interfaz en Streamlit: menú de módulos
-paginas/                 una página por módulo (inicio, zapatas, muros, empujes, taludes, spt, ayuda)
+paginas/                 una página por módulo (inicio, zapatas, pilotes, muros, empujes, taludes, spt, ayuda)
 ayuda/                   textos de la ayuda, un archivo Markdown por tema
 ayuda_app.py             botón ? y ventana de ayuda, árbol de temas y buscador
 utilidades_app.py        tabla de estratos, colores y tablas de resultados comunes a las páginas
@@ -324,6 +385,7 @@ utilidades_app.py        tabla de estratos, colores y tablas de resultados comun
 - Los asentamientos solo se calculan con `perfil=`: inmediato si los estratos de la zona de influencia tienen `E`, y por consolidación si hay estratos con `Cc`. Se usa la presión de servicio q = P/(B·L) + γ_prom·Df y se verifican contra `Opciones(asentamiento_max=...)` si se da. No hay asentamiento diferencial entre zapatas.
 - **Todavía no se verifican** la transferencia de fuerzas en la base de la columna (C.15.8) ni las solicitaciones sísmicas o de vigas de amarre.
 - **Muros:** relleno drenado (sin presión de agua, H.6.5 pide drenes y filtros), estratos horizontales bajo la base y empuje activo. El deslizamiento se verifica sin el empuje pasivo (H.6.7 b); el FS con pasivo solo se informa. La sobrecarga sobre el talón no se cuenta como estabilizante. En el muro de gravedad no se cuenta el suelo sobre la cara trasera. La estabilidad general del conjunto muro-terreno se revisa aparte, con el módulo de taludes. El diseño estructural da el refuerzo principal, pero todavía no las longitudes de desarrollo, los traslapos ni el despiece del muro.
+- **Pilotes:** pilote individual a compresión; no se calcula la capacidad a tracción (H.4.4.1 la descarta si el pilote no se diseñó para ello) ni la de grupos. El plano neutro de la fricción negativa lo da el usuario, y en ese tramo se usa la misma fricción unitaria del fuste. En el asentamiento la carga se reparte entre punta y fuste en proporción a Qp y Qs (conservador para la punta). La carga lateral usa resortes lineales: con cargas grandes el suelo cerca de la superficie plastifica y el desplazamiento real es mayor. Todavía no se diseña el refuerzo del pilote ni del dado.
 
 Esta herramienta es de apoyo académico y profesional. Los resultados deben ser revisados por un ingeniero responsable.
 
@@ -360,7 +422,9 @@ Módulos geotécnicos planeados, en orden:
 - [x] Taludes en la app (círculo crítico dibujado)
 - [x] Muros de contención (usa empujes, capacidad portante y concreto reforzado)
 - [ ] Taludes: nivel freático inclinado, sobrecargas y sismo pseudoestático
-- [ ] Capacidad de pilotes
+- [x] Capacidad de pilotes: punta, fricción, fricción negativa, asentamiento y carga lateral
+- [ ] Grupos de pilotes: eficiencia, falla en bloque y reparto de cargas en el dado
+- [ ] Diseño estructural del pilote y del dado
 - [ ] Potencial de licuación (NSR-10 Título H)
 
 ## Licencia

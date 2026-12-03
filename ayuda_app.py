@@ -37,6 +37,8 @@ ARBOL = {
         "muros": "Muros de contención: estabilidad",
         "muros_diseno": "Muros de contención: diseño estructural",
         "taludes": "Estabilidad de taludes",
+        "pilotes": "Pilotes: capacidad axial",
+        "pilotes_lateral": "Pilotes: asentamiento y carga lateral",
     },
     "Normativa": {
         "nsr10": "NSR-10: numerales y tablas usados",

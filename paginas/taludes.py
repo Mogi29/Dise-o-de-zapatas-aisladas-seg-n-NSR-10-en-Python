@@ -10,10 +10,10 @@ import streamlit as st
 
 from geotecnia_nsr10.suelo import PerfilSuelo
 from geotecnia_nsr10.taludes import Circulo, Talud, buscar_circulo_critico, fs_bishop, fs_fellenius
+from ayuda_app import encabezado
 from utilidades_app import COLORES_ESTRATOS, estratos_desde_tabla
 
-st.set_page_config(page_title="Taludes NSR-10", layout="wide")
-st.title("Estabilidad de taludes")
+encabezado("Estabilidad de taludes", "taludes", nivel="title")
 
 ESTRATOS_INICIALES = pd.DataFrame([
     ["Arcilla limosa", 10.0, 18.0, 19.0, 20.0, 24.0],
@@ -22,19 +22,27 @@ ESTRATOS_INICIALES = pd.DataFrame([
 
 with st.sidebar:
     st.header("Geometría")
-    H = st.number_input("Altura H [m]", 1.0, 60.0, value=8.0, step=0.5)
-    beta = st.number_input("Inclinación beta [°]", 5.0, 90.0, value=26.57, step=1.0)
+    H = st.number_input("Altura H [m]", 1.0, 60.0, value=8.0, step=0.5,
+                        help="Diferencia de elevación entre el pie y la corona del talud.")
+    beta = st.number_input("Inclinación beta [°]", 5.0, 90.0, value=26.57, step=1.0,
+                           help="Ángulo de la cara del talud con la horizontal.")
     st.caption(f"Pendiente equivalente: {1 / math.tan(math.radians(beta)):.2f} H : 1 V")
     st.header("Agua")
     nf = None
-    if st.checkbox("Hay nivel freático", value=True):
-        nf = st.number_input("Profundidad bajo la corona [m] (>= H)", 0.0, value=10.0, step=0.5)
+    if st.checkbox("Hay nivel freático", value=True, help="Si no se marca, se supone profundo."):
+        nf = st.number_input("Profundidad bajo la corona [m] (>= H)", 0.0, value=10.0, step=0.5,
+                             help="Nivel freático horizontal. El modelo exige que esté a la altura "
+                                  "del pie o más abajo: no representa el flujo dentro del talud.")
     st.header("Análisis")
     metodo = st.radio("Método", ["bishop", "fellenius"],
+                      help="Bishop simplificado cumple el equilibrio vertical de cada dovela; "
+                           "Fellenius ignora las fuerzas entre dovelas y suele ser conservador.",
                       format_func=lambda m: {"bishop": "Bishop simplificado", "fellenius": "Fellenius"}[m])
-    fs_min = st.number_input("FS mínimo requerido", 1.0, 3.0, value=1.5, step=0.05)
+    fs_min = st.number_input("FS mínimo requerido", 1.0, 3.0, value=1.5, step=0.05,
+                             help="NSR-10 Tabla H.2.4-1 (diseño): 1.50 en condición estática con "
+                                  "agua subterránea normal y 1.05 en condición seudoestática.")
 
-st.subheader("Perfil de suelo")
+encabezado("Perfil de suelo", "perfil")
 st.caption("Estratos horizontales de arriba hacia abajo, con profundidades medidas desde la corona. "
            "El perfil debe llegar por debajo del pie (más de H) para que haya círculos de base.")
 tabla = st.data_editor(

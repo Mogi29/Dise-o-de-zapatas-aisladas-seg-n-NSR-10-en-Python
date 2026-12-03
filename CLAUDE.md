@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 108 pruebas (unos 12 s; las de taludes son las lentas)
+pytest -v                      # 121 pruebas (unos 13 s; las de taludes son las lentas)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -21,7 +21,7 @@ python ejemplos/ejemplo_perfil.py
 - Al terminar un cambio: actualizar el README (tabla "Qué hace", tabla de validación, supuestos, hoja de ruta) si corresponde.
 - Comentarios, nombres de variables y documentación en español. Cada chequeo cita su numeral de la NSR-10.
 - Para mover archivos usar `git mv`, para conservar el historial.
-- Para revisar la app sin navegador: `streamlit.testing.v1.AppTest.from_file("app.py")`. Si la app ya está corriendo y se cambió la librería, hay que reiniciar Streamlit (solo recarga `app.py`).
+- Para revisar la app sin navegador (`streamlit.testing.v1`): `at = AppTest.from_file("app.py"); at.run(); at.switch_page("paginas/muros.py"); at.run()` y revisar `at.exception`. Si la app ya está corriendo y se cambió la librería, `ayuda_app.py` o `utilidades_app.py`, hay que reiniciar Streamlit: solo recarga las páginas.
 - **Integración continua:** `.github/workflows/pruebas.yml` corre `pytest` con Python 3.10 y 3.13 en cada push (insignia en el README). Python 3.9 ya no existe en los servidores de GitHub; por eso `requires-python = ">=3.10"`. Estado de la última corrida: `https://api.github.com/repos/Mogi29/geotecnia-nsr10/actions/runs?per_page=1`.
 
 ## Estructura
@@ -42,26 +42,35 @@ geotecnia_nsr10/
     presiones.py         diagrama de Rankine sobre el perfil (c sin tracción, NF, sobrecarga), empuje y brazo
   taludes/
     circular.py          Talud, Circulo, dovelas, Fellenius, Bishop, buscar_circulo_critico
+  muros/
+    geometria.py         MuroVoladizo, MuroGravedad: secciones (polígonos), área y centroide
+    estabilidad.py       Relleno, SueloFundacion, plano de empuje, fuerzas, analizar_muro y verificar_muro,
+                         LIMITES_NSR10 (Tabla H.6.9-1)
+    diseno.py            MaterialesMuro, combinaciones de B.2.4, disenar_muro_voladizo (pantalla, puntera, talón)
   superficiales/
     capacidad.py         Meyerhof (forma De Beer, profundidad Hansen, Ngamma de Vesić);
-                         capacidad_portante (suelo homogéneo) y capacidad_portante_perfil (con NF)
+                         capacidad_portante (suelo homogéneo) y capacidad_portante_perfil (con NF);
+                         capacidad_franja_inclinada (inclinación de Meyerhof, para muros)
     dimensionamiento.py  B x L con cargas de servicio, q_ef = q_adm - gamma_prom*Df, presiones trapezoidales
     diseno.py            orquestador: Cargas, Columna, Materiales, Opciones -> ResultadoZapata
   estructural/           concreto reforzado, reutilizable en muros y dados de pilotes
     concreto.py          punzonamiento (interna/borde/esquinera), cortante en una dirección,
                          flexión (Whitney, et >= 0.005), acero mínimo, banda central
-    barras.py            barras #4 a #8 (diámetro, área, masa kg/m), selección de barra y separación
+    barras.py            barras #4 a #8 (diámetro, área, masa kg/m), selección de barra y separación;
+                         barra_por_metro (refuerzo por metro de losa o muro)
     despiece.py          longitud de desarrollo recta y con gancho, cartilla de hierros, cantidades
 tests/                   test_perfil, test_capacidad, test_capacidad_perfil, test_concreto, test_despiece,
-                         test_diseno, test_spt, test_asentamientos, test_empujes, test_taludes
+                         test_diseno, test_spt, test_asentamientos, test_empujes, test_taludes, test_muros
 ejemplos/                ejemplo_basico.py (q_adm dada y suelo homogéneo), ejemplo_perfil.py (perfil y zapata con NF)
-app.py                   interfaz Streamlit (zapatas; modo perfil con tabla de estratos y asentamientos)
-pages/2_Taludes.py       página de taludes: búsqueda del círculo crítico (cacheada) y dibujo
-utilidades_app.py        COLUMNAS, estratos_desde_tabla, COLORES_ESTRATOS (comunes a las páginas)
+app.py                   enrutador de la app: st.navigation con los módulos agrupados por secciones
+paginas/                 inicio, zapatas, muros, empujes, taludes, spt y ayuda (una página por módulo)
+ayuda/                   un archivo Markdown por tema de ayuda (texto propio, ecuaciones en LaTeX)
+ayuda_app.py             ARBOL de temas, encabezado (título + botón ?), ventana de ayuda y buscador
+utilidades_app.py        COLUMNAS, estratos_desde_tabla, COLORES_ESTRATOS, mostrar_tabla (comunes a las páginas)
 .github/workflows/       pruebas.yml (CI)
 ```
 
-Cada módulo geotécnico nuevo va en su propio subpaquete (`muros/`, `pilotes/`, `licuacion/`) y recibe un `PerfilSuelo`.
+Cada módulo geotécnico nuevo va en su propio subpaquete (`pilotes/`, `licuacion/`) y recibe un `PerfilSuelo`. En la app, cada módulo es una página en `paginas/` registrada en `MODULOS` de `app.py`, con su tema de ayuda en `ayuda/` agregado al `ARBOL` de `ayuda_app.py`. Los títulos de los cuadros van con `encabezado(titulo, tema)`, que pone el botón ?, y cada dato lleva `help=`.
 
 ## Convenciones
 
@@ -87,7 +96,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 
 ## Decisiones técnicas tomadas
 
-- **Norma:** NSR-10 Título C (equivalente en estos chequeos a ACI 318-08). El Título H se usará para licuación y taludes.
+- **Norma:** NSR-10 Título C para el concreto (equivalente en estos chequeos a ACI 318-08) y Título H para la geotecnia: factores de seguridad de capacidad portante (Tabla H.4.7-1), muros (H.6 y Tabla H.6.9-1), coeficiente sísmico (H.5.2.5) y taludes (Tabla H.2.4-1). Los numerales se verificaron en `../libros/NSR-10.pdf`; `ayuda/nsr10.md` tiene la lista.
 - **Nivel freático en la capacidad portante:** q = σ'(Df) y γ_eq = [σ'(Df + B) − σ'(Df)] / B. Esto reproduce exactamente los casos I, II y III de Das y funciona con varios estratos. c y φ son los del estrato de apoyo; si hay un cambio de estrato entre Df y Df + B solo se emite un aviso (Meyerhof y Hanna está pendiente). El perfil debe llegar al menos hasta Df + B, si no se lanza `ValueError`.
 - **Con momentos**, el diseño estructural usa la presión última máxima como si fuera uniforme. Es conservador y está documentado como limitación.
 - **Posición de la columna:** en una zapata aislada centrada la columna siempre es interna (αs = 40). `concreto.punzonamiento(..., posicion="borde"|"esquinera")` ya calcula el perímetro de 3 o 2 lados con αs de 30 o 20, pero el diseño completo no lo usa todavía. Queda listo para las zapatas medianeras. No incluye la transferencia de momento por excentricidad del cortante (C.11.11.7).
@@ -95,6 +104,8 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 - **Taludes:** el perfil se mide desde la corona; pie en (0, 0), la masa desliza hacia −x. La base de cada dovela usa la longitud exacta del arco. En Bishop, el límite m_α ≥ 0.2 se aplica **solo** a dovelas del pie (α < 0); aplicarlo a dovelas casi verticales junto a la corona bajaba el FS hasta un 10 %. La superficie de falla es el tramo continuo del arco que sale por la corona: si el arco toca el terreno en el pie, termina ahí (círculos de pie de Taylor con el punto más bajo a la izquierda del pie). Se rechazan los círculos cuyo arco inferior llega a la vertical sin salir a la superficie. El nivel freático debe estar a la altura del pie o más abajo (`ValueError` si no).
 - **Empujes:** Rankine sobre el perfil sin tracción (σ'h ≥ 0). Coulomb se calcula como Mononobe-Okabe con kh = kv = 0.
 - **Asentamientos:** Schmertmann integra con el punto medio en tramos que respetan el pico de Iz y las fronteras de estratos (exacto con E constante por estrato). La consolidación usa Δσ de Boussinesq bajo el centro con la presión neta q − σ(Df).
+- **Muros:** origen en la punta de la puntera y momentos respecto a ella. Voladizo: Rankine sobre el trasdós virtual (vertical por el extremo del talón), H' = H + talón·tan α y empuje inclinado α; el suelo sobre el talón es peso estabilizante. Gravedad: Coulomb sobre la cara trasera prolongada hasta la base, δ = 2φ/3 por defecto, sin contar el suelo sobre la cara trasera ni sobre el talón. Sismo: incremento de Mononobe-Okabe a 0.6H' más la inercia kh·W del muro y del suelo sobre el talón, con los pesos por (1 − kv). Deslizamiento con k1 = k2 = 2/3 y **sin** pasivo (H.6.7 b); el FS con pasivo solo se informa. La sobrecarga vertical sobre el talón solo entra en la capacidad portante. Capacidad portante: Meyerhof para franja con B' = B − 2e, q = γ·D y factores de inclinación de Meyerhof. Diseño del voladizo con B.2.4-2 y B.2.4-7 (esta solo si kh > 0): la pantalla con su propio empuje de Rankine; puntera y talón con la presión de contacto mayorada, integrada numéricamente. Das 8.1 usa Ka = 0.3532 de su tabla (Rankine da 0.3495): la prueba lo impone con `Relleno(Ka=...)`.
+- **App y ayuda:** el usuario usa sobre todo GEO5 y le gustan sus módulos y su ayuda con el signo ?. La app sigue esa idea: módulos en el menú lateral (`st.navigation` con secciones) y ayuda en tres niveles: `help=` en cada dato, botón ? por cuadro que abre `st.dialog` con la teoría, y página de ayuda con árbol y buscador (el tema va en `?tema=`). Los textos son propios; de GEO5 solo se toman ideas. Detalles de Streamlit 1.67: `encabezado` usa `st.container(horizontal=True)` porque con `st.columns` el botón ? quedaba sin espacio en columnas angostas; las tablas de resultados van con `mostrar_tabla`, que pasa `placeholder="—"` (`st.dataframe` escribe None en las celdas vacías y el `na_rep` del Styler no lo cambia). Los valores por defecto de cada página deben dar un caso que cumpla, para que la demostración se vea bien.
 - **Inspiración de alcance:** GEO5 (programas separados que comparten el suelo). Nombre, interfaz y textos propios; sus manuales de verificación solo sirven para comparar resultados.
 
 ## Valores de validación (verificados a mano)
@@ -121,12 +132,15 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 | Coulomb φ = 30°, δ = 20° / Mononobe-Okabe φ = 30°, kh = 0.2 | 0.2973 / 0.4733 |
 | Taludes φ = 0, c = 50, γ = 18, H = 10: β = 90° / 75° / 60° | m = 0.2610 / 0.2192 / 0.1906 (Taylor: 0.261 / 0.219 / 0.191) |
 | Arena seca φ = 30°, β = 26.57° | FS = 1.1545 (talud infinito 1.1547) |
+| Das 8.1, muro en voladizo, relleno a 10° (Ka = 0.3532 del libro) | ΣV = 470.71, ΣMR = 1130.02, ΣMo = 382.79; FS volcamiento 2.95, deslizamiento con pasivo 2.70; e = 0.411 m; q = 190.2 / 45.13 kPa; qu = 567.41 kPa, FS 2.98 |
+| Das 8.2, muro de gravedad, Coulomb θ = 15°, δ = 2φ/3 | Ka = 0.4023; ΣV = 360.77, ΣMR = 731.54, ΣMo = 274.45; FS volcamiento 2.67, deslizamiento 2.84 con pasivo y 1.37 sin pasivo; e = 0.483 m |
+| Mononobe-Okabe en el trasdós virtual, φ = 30°, kh = 0.15 | KAE = 0.4329 |
 
-**Pendiente de validar contra un ejemplo resuelto de un libro** (Das, *Principios de ingeniería de cimentaciones*): todavía no hay copia del libro en `../libros`.
+**Validación con libros:** Das ya está en `../libros` y los muros se validaron con sus ejemplos 8.1 y 8.2 (capítulo de muros de contención de la edición SI). Falta validar la zapata y la capacidad portante con un ejemplo resuelto del libro.
 
 ## Libros disponibles en `../libros`
 
-Fluent Python (Ramalho), Numerical Methods in Engineering with Python 3 (Kiusalaas), Python for Data Analysis (McKinney), Reliability-Based Design in Geotechnical Engineering (Phoon), NSR-10. El archivo de Fenton y Griffiths **no es el libro** (son 5 páginas de un boletín de la Vancouver Geotechnical Society). El libro completo solo está en préstamo en Internet Archive (no descargable).
+Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 páginas; el capítulo 8 es muros de contención) y edición de 2016 (`file_1712348419QDvNE.pdf`). Fluent Python (Ramalho), Numerical Methods in Engineering with Python 3 (Kiusalaas), Python for Data Analysis (McKinney), Reliability-Based Design in Geotechnical Engineering (Phoon), NSR-10 (`NSR-10.pdf`). El libro de Fenton y Griffiths no está: solo se consigue en préstamo en Internet Archive (no descargable; no intentar descargarlo).
 
 ## Historial de commits
 
@@ -150,19 +164,21 @@ Fluent Python (Ramalho), Numerical Methods in Engineering with Python 3 (Kiusala
 18. Módulo de taludes: Fellenius, Bishop y búsqueda del círculo crítico
 19. CLAUDE.md: estado después de SPT, asentamientos, empujes y taludes
 20. App: página de estabilidad de taludes
+21. Módulo de muros de contención: estabilidad y diseño estructural
+22. App por módulos con ayuda en tres niveles; páginas de muros, empujes y SPT
 
 ## Pendientes, en orden sugerido
 
-1. **Validar contra un ejercicio resuelto** (Das, McCormac, Nilson) o una zapata real del usuario. Agregarlo como prueba y como fila en la tabla de validación del README.
-2. **Muros de contención (`muros/`):** gravedad y voladizo; volcamiento, deslizamiento, capacidad portante (usa `empujes/` y `superficiales/capacidad`) y diseño estructural del vástago y la base (usa `estructural/`).
-3. **Taludes:** sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon). La página de la app ya existe.
-4. **Más páginas en la app** (`pages/`): SPT, asentamientos, empujes, muros. Usar `utilidades_app.py` para la tabla de estratos.
+1. **Validar la zapata contra un ejercicio resuelto** de Das (ya está en `../libros`) o una zapata real del usuario. Agregarlo como prueba y como fila en la tabla de validación del README.
+2. **Muros:** longitudes de desarrollo, traslapos, despiece y cantidades (reusar `estructural/despiece.py`); llave de cortante; relleno con nivel freático; estabilidad general con un círculo que pase bajo el muro (usa `taludes/`).
+3. **Taludes:** sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon).
+4. **Página de asentamientos** en la app (la librería ya existe) y **exportar la memoria de cálculo** a Word o PDF.
 5. **Demo en Streamlit Community Cloud** (share.streamlit.io). El usuario conecta su cuenta.
-6. **Pilotes** y **licuación** (Idriss y Boulanger con SPT, NSR-10 Título H; usa `ensayos/`).
+6. **Pilotes** (fricción con los métodos alfa y beta, punta con Meyerhof o Vesić) y **licuación** (Idriss y Boulanger con SPT, NSR-10 Título H; usa `ensayos/`). Cada uno con su página y su tema de ayuda.
 7. **CPT** (Robertson) en `ensayos/`.
 8. **Modo revisión** de zapatas: el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
 9. Capacidad portante en suelos estratificados (Meyerhof y Hanna); redimensionar B por asentamiento.
-10. Excentricidad grande (e > B/6, contacto parcial: q_max = 2P / (3·L·(B/2 − e))).
+10. Excentricidad grande en zapatas (e > B/6, contacto parcial; `muros.estabilidad.presiones_contacto` ya lo resuelve en una dirección).
 11. Cuadro de varias zapatas con exportación a Excel; unidades tonf y kgf/cm²; transferencia de fuerzas en la base de la columna (C.15.8); presión trapezoidal real en el diseño; zapatas medianeras y combinadas.
 
 ## Ruta de aprendizaje acordada

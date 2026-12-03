@@ -4,7 +4,13 @@
 
 Librería en Python para el **diseño geotécnico** según la **NSR-10**, con interfaz web en Streamlit. Se organiza por módulos que comparten la misma descripción del suelo: cimentaciones superficiales, asentamientos, empujes, muros, taludes, pilotes y licuación.
 
-El primer módulo, ya completo, es el diseño geotécnico y estructural de **zapatas aisladas** de concreto reforzado (Título C). En una sola herramienta junta lo que normalmente se hace en hojas separadas: capacidad portante del suelo, dimensionamiento en planta, chequeos de cortante y flexión, y selección del refuerzo.
+Módulos completos:
+
+- **Zapatas aisladas** de concreto reforzado (Títulos H y C): capacidad portante, dimensionamiento en planta, cortante, flexión, refuerzo, despiece y asentamientos.
+- **Muros de contención** en voladizo y de gravedad: empujes, volcamiento, deslizamiento, capacidad portante, condición sísmica y diseño estructural del muro en voladizo.
+- **Empujes de tierras**, **estabilidad de taludes**, **ensayo SPT** y **asentamientos**, sobre un perfil de suelo con nivel freático.
+
+La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres niveles: el signo ? de cada dato, un botón ? en cada cuadro que abre la teoría y una página de ayuda con buscador.
 
 ## Qué hace
 
@@ -21,6 +27,9 @@ El primer módulo, ya completo, es el diseño geotécnico y estructural de **zap
 | Coeficientes de empuje | Reposo (Jaky, con OCR), Rankine (relleno horizontal e inclinado), Coulomb, Mononobe-Okabe | Das, presión lateral de tierras |
 | Diagrama de empuje | Rankine activo o pasivo sobre el perfil, con cohesión, nivel freático y sobrecarga; empuje total y brazo | Das, presión lateral de tierras |
 | Estabilidad de taludes | Dovelas con Fellenius y Bishop simplificado, arco exacto en la base, presión de poros; búsqueda del círculo crítico en malla refinada (círculos de pie, de cara y de base) | Das, estabilidad de taludes |
+| Muros: empuje | Rankine sobre el trasdós virtual (voladizo) o Coulomb sobre la cara trasera (gravedad), con relleno inclinado y sobrecarga; incremento sísmico de Mononobe-Okabe a 0.6H e inercia del muro | Das, muros de contención; NSR-10 H.6.8 y H.5.2.5 |
+| Muros: estabilidad | Volcamiento (MR/Mo y e/B), deslizamiento sin empuje pasivo, presiones de contacto (trapecio o triángulo) y capacidad portante con carga excéntrica e inclinada (B' = B − 2e) | NSR-10 Tabla H.6.9-1, H.6.7 y Tabla H.4.7-1 |
+| Muros en voladizo: diseño | Pantalla, puntera y talón a flexión y cortante con 1.2D + 1.6H + 1.6L y 0.9D + 1.0E + 1.6H; acero horizontal de la pantalla y de repartición de la base | NSR-10 B.2.4, C.14.1.2, C.14.3, C.7.12 |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
@@ -185,17 +194,49 @@ r = buscar_circulo_critico(talud, metodo="bishop")
 r["FS"], r["circulo"]          # factor de seguridad y círculo crítico (xc, yc, R)
 ```
 
+### Muros de contención
+
+El origen está en la punta de la puntera y los momentos se toman respecto a ese punto. Con `kh > 0` se verifica también la condición sísmica, con los factores de seguridad de la Tabla H.6.9-1.
+
+```python
+from geotecnia_nsr10.muros import (MuroVoladizo, Relleno, SueloFundacion, disenar_muro_voladizo,
+                                   verificar_muro)
+
+muro = MuroVoladizo(altura_pantalla=4.0, espesor_base=0.5, corona=0.25, espesor_pantalla=0.40,
+                    puntera=1.0, talon=3.0)
+relleno = Relleno(gamma=18, phi=32)
+fundacion = SueloFundacion(gamma=18, phi=30, c=20, D=1.2)
+r = verificar_muro(muro, relleno, fundacion, sobrecarga=10, kh=0.2)
+print(r["estático"].resumen())     # fuerzas, momentos, FS y chequeos con su numeral
+print(r["sismo"].cumple)           # True
+print(disenar_muro_voladizo(muro, relleno, fundacion, sobrecarga=10, kh=0.2).resumen())
+```
+
+```
+DISEÑO ESTRUCTURAL DEL MURO EN VOLADIZO (f'c = 21 MPa, fy = 420 MPa)
+Pantalla (cara trasera): Mu = 152.1 kN·m/m, Vu = 96.3 kN/m (phiVc = 200.8), d = 34.4 cm, As = 1222 mm2/m -> #4 c/10.0 cm (0.9D + 1.0E + 1.6H (B.2.4-7))
+Puntera (cara inferior): Mu = 62.4 kN·m/m, Vu = 72.9 kN/m (phiVc = 244.6), d = 41.9 cm, As = 900 mm2/m -> #4 c/12.5 cm (0.9D + 1.0E + 1.6H (B.2.4-7))
+Talón (cara superior): Mu = 220.3 kN·m/m, Vu = 123.5 kN/m (phiVc = 258.3), d = 44.2 cm, As = 1368 mm2/m -> #5 c/12.5 cm (0.9D + 1.0E + 1.6H (B.2.4-7))
+...
+```
+
+`MuroGravedad` describe un muro de gravedad (cuerpo trapecial sobre una base opcional) y usa Coulomb sobre la cara trasera.
+
 ### Interfaz web
 
 ```bash
 streamlit run app.py
 ```
 
-Muestra la planta con el perímetro crítico de punzonamiento, la tabla de chequeos, el refuerzo, el despiece con cantidades de obra y la memoria de cálculo.
+La app está organizada por módulos, como una suite de programas de geotecnia: el menú lateral agrupa **Cimentaciones** (zapatas aisladas), **Estructuras de contención** (muros y empujes), **Estabilidad** (taludes), **Ensayos de campo** (SPT) y **Ayuda**. La página de inicio muestra los módulos como tarjetas.
 
-La presión admisible se puede ingresar de tres formas: dada por el estudio de suelos, calculada con un suelo homogéneo (c, φ, γ) o calculada con un **perfil de suelo**. En este último modo los estratos se editan en una tabla (se pueden agregar filas), se indica el nivel freático y la app muestra la capacidad portante, el caso de nivel freático, la columna estratigráfica con la zapata y los diagramas de esfuerzo total, presión de poros y esfuerzo efectivo.
+- **Zapatas aisladas:** planta con el perímetro crítico de punzonamiento, chequeos, refuerzo, despiece con cantidades de obra y memoria de cálculo. La presión admisible se da directamente, se calcula con un suelo homogéneo o con un **perfil de suelo** editable (con nivel freático, columna estratigráfica, diagramas de esfuerzos y asentamientos).
+- **Muros de contención:** datos por pestañas (geometría, relleno, suelo de fundación, cargas y sismo, materiales); dibujo del muro con el diagrama de empuje, las fuerzas y la presión de contacto; chequeos de la NSR-10 en condición estática y sísmica, tabla de fuerzas, diseño del refuerzo y memoria.
+- **Empujes de tierras:** diagrama de presiones de Rankine sobre el perfil (suelo y agua) y calculadora de coeficientes de Rankine, Coulomb y Mononobe-Okabe.
+- **Taludes:** círculo crítico con Bishop simplificado o Fellenius, FS de los dos métodos sobre el mismo círculo, y dibujo de estratos, nivel freático, dovelas y superficie de falla.
+- **Ensayo SPT:** correcciones del número de golpes, correlaciones (φ, Dr, su, E) y gráficas con la profundidad.
 
-La página **Taludes** (menú lateral) analiza un talud con perfil de estratos horizontales y nivel freático: busca el círculo crítico con Bishop simplificado o Fellenius, compara el FS con el mínimo requerido, muestra el FS de los dos métodos sobre el mismo círculo y dibuja los estratos, el nivel freático, las dovelas y la superficie de falla.
+**Ayuda en tres niveles:** el signo ? junto a cada dato explica qué es, en qué unidades va y qué valor es típico; el botón ? de cada cuadro abre una ventana con la teoría (ecuaciones, hipótesis y numerales de la NSR-10); y la página **Ayuda y teoría** reúne todos los temas en un árbol con buscador. Los textos están en `ayuda/`, un archivo Markdown por tema, para corregirlos sin tocar el código.
 
 ## Validación
 
@@ -226,6 +267,10 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Talud en arcilla φ = 0, círculo crítico, β = 90° / 60° | m = c/(F γ H) = 0.261 / 0.191 (diferencia < 1 %) | Número de estabilidad de Taylor (1937) |
 | Talud en arena seca φ = 30°, β = 26.57° | FS = 1.1545 (talud infinito: 1.1547) | tan φ / tan β |
 | Círculo fijo con φ = 0 | FS de las dovelas = FS exacto por integración del área | Integración independiente |
+| Muro en voladizo con relleno inclinado 10° (Ka = 0.3532 del libro) | ΣV = 470.7 kN/m, ΣMR = 1130.0 kN·m/m, FS volcamiento 2.95, deslizamiento con pasivo 2.70, e = 0.411 m, FS capacidad portante 2.98 | Das, *Principles of Foundation Engineering* (SI), ejemplo 8.1 |
+| Muro de gravedad con Coulomb (θ = 15°, δ = 2φ/3) | Ka = 0.4023, ΣV = 360.8 kN/m, FS volcamiento 2.67, deslizamiento 1.37 sin pasivo y 2.84 con pasivo, e = 0.483 m | Das, ejemplo 8.2 |
+| Pantalla de 4 m, relleno horizontal φ = 30° | Mu = 1.6 × 64 kN·m/m, Vu = 1.6 × 48 kN/m | Cálculo manual |
+| Mononobe-Okabe en el trasdós virtual, φ = 30°, kh = 0.15 | KAE = 0.4329, incremento a 0.6H | Cálculo manual |
 
 ```bash
 pytest -v
@@ -248,8 +293,12 @@ geotecnia_nsr10/
     presiones.py         diagrama de presión lateral y empuje sobre el perfil
   taludes/
     circular.py          dovelas, Fellenius, Bishop y búsqueda del círculo crítico
+  muros/
+    geometria.py         muros en voladizo y de gravedad: secciones, áreas y centroides
+    estabilidad.py       empujes, fuerzas, volcamiento, deslizamiento y capacidad portante
+    diseno.py            refuerzo de la pantalla, la puntera y el talón
   superficiales/         cimentaciones superficiales
-    capacidad.py         capacidad portante
+    capacidad.py         capacidad portante (también con carga inclinada)
     dimensionamiento.py  dimensiones en planta y presiones de contacto
     diseno.py            flujo completo de la zapata y memoria de cálculo
   estructural/           concreto reforzado, común a zapatas, muros y dados
@@ -257,10 +306,12 @@ geotecnia_nsr10/
     barras.py            barras #4 a #8, masa por metro y selección de separación
     despiece.py          anclaje, cartilla de hierros y cantidades de obra
 tests/                   pruebas con pytest
-ejemplos/              scripts de ejemplo
-app.py                 interfaz en Streamlit (zapatas)
-pages/2_Taludes.py     página de estabilidad de taludes
-utilidades_app.py      tabla de estratos y colores comunes a las páginas
+ejemplos/                scripts de ejemplo
+app.py                   interfaz en Streamlit: menú de módulos
+paginas/                 una página por módulo (inicio, zapatas, muros, empujes, taludes, spt, ayuda)
+ayuda/                   textos de la ayuda, un archivo Markdown por tema
+ayuda_app.py             botón ? y ventana de ayuda, árbol de temas y buscador
+utilidades_app.py        tabla de estratos, colores y tablas de resultados comunes a las páginas
 ```
 
 ## Supuestos y limitaciones
@@ -272,6 +323,7 @@ utilidades_app.py      tabla de estratos y colores comunes a las páginas
 - El diseño completo es para columna centrada (interna). El punzonamiento para columnas de borde y esquineras ya está disponible en `concreto.punzonamiento(..., posicion=...)`, sin la transferencia de momento por excentricidad del cortante (C.11.11.7); se integrará con las zapatas medianeras.
 - Los asentamientos solo se calculan con `perfil=`: inmediato si los estratos de la zona de influencia tienen `E`, y por consolidación si hay estratos con `Cc`. Se usa la presión de servicio q = P/(B·L) + γ_prom·Df y se verifican contra `Opciones(asentamiento_max=...)` si se da. No hay asentamiento diferencial entre zapatas.
 - **Todavía no se verifican** la transferencia de fuerzas en la base de la columna (C.15.8) ni las solicitaciones sísmicas o de vigas de amarre.
+- **Muros:** relleno drenado (sin presión de agua, H.6.5 pide drenes y filtros), estratos horizontales bajo la base y empuje activo. El deslizamiento se verifica sin el empuje pasivo (H.6.7 b); el FS con pasivo solo se informa. La sobrecarga sobre el talón no se cuenta como estabilizante. En el muro de gravedad no se cuenta el suelo sobre la cara trasera. La estabilidad general del conjunto muro-terreno se revisa aparte, con el módulo de taludes. El diseño estructural da el refuerzo principal, pero todavía no las longitudes de desarrollo, los traslapos ni el despiece del muro.
 
 Esta herramienta es de apoyo académico y profesional. Los resultados deben ser revisados por un ingeniero responsable.
 
@@ -290,7 +342,10 @@ Esta herramienta es de apoyo académico y profesional. Los resultados deben ser 
 - [ ] Presión trapezoidal real en el diseño a flexión y cortante
 - [ ] Exportar la memoria de cálculo a PDF y la cartilla de hierros a Excel
 - [ ] Zapatas medianeras y combinadas
-- [ ] Muros de contención en voladizo
+- [x] Muros de contención en voladizo y de gravedad: estabilidad, sismo y diseño del refuerzo
+- [ ] Muros: longitudes de desarrollo, traslapos, despiece y cantidades de obra
+- [x] App organizada por módulos, con ayuda en tres niveles (dato, cuadro y página con buscador)
+- [ ] Página de asentamientos en la app
 
 Módulos geotécnicos planeados, en orden:
 
@@ -303,6 +358,7 @@ Módulos geotécnicos planeados, en orden:
 - [x] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
 - [x] Estabilidad de taludes (Fellenius, Bishop simplificado, círculo crítico)
 - [x] Taludes en la app (círculo crítico dibujado)
+- [x] Muros de contención (usa empujes, capacidad portante y concreto reforzado)
 - [ ] Taludes: nivel freático inclinado, sobrecargas y sismo pseudoestático
 - [ ] Capacidad de pilotes
 - [ ] Potencial de licuación (NSR-10 Título H)

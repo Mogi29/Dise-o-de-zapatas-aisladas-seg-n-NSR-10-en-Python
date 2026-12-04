@@ -32,8 +32,11 @@ MODULOS = [
     ("empujes", "Empujes de tierras", "Estructuras de contención", "empujes",
      "Coeficientes de Rankine, Coulomb y Mononobe-Okabe y diagrama de presiones sobre un perfil "
      "con nivel freático y sobrecarga.", True),
+    ("pantallas", "Pantallas", "Estructuras de contención", "pantallas",
+     "Tablestacas en arena, en voladizo o ancladas: profundidad de empotramiento, fuerza en el "
+     "ancla y momento máximo con el diagrama de presión neta.", True),
     ("taludes", "Taludes", "Estabilidad", "taludes",
-     "Bishop simplificado y Fellenius con búsqueda del círculo crítico en un perfil de estratos "
+     "Bishop simplificado, Spencer y Fellenius con búsqueda del círculo crítico en un perfil de estratos "
      "con nivel freático.", True),
     ("licuacion", "Licuación", "Estabilidad", "licuacion",
      "Factor de seguridad contra la licuación en cada ensayo SPT (Youd et al., 2001), con la "

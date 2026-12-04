@@ -38,6 +38,7 @@ ARBOL = {
         "empujes": "Empujes de tierras",
         "muros": "Muros de contención: estabilidad",
         "muros_diseno": "Muros de contención: diseño estructural",
+        "pantallas": "Pantallas (tablestacas) en arena",
         "taludes": "Estabilidad de taludes",
         "pilotes": "Pilotes: capacidad axial",
         "pilotes_lateral": "Pilotes: asentamiento y carga lateral",

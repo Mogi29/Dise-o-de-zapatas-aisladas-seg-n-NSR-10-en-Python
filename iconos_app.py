@@ -71,6 +71,14 @@ _DIBUJOS = {
                   f'marker-end="url(#flecha)"/>' for x, y in ((44, 49), (37, 38), (30, 27)))
         + _rect(15, 10, 7, 44)
     ),
+    "pantallas": (
+        f'<path d="M33 12 H57 V57 H7 V38 H33 Z" fill="{RELLENO}" opacity="0.8"/>'
+        + f'<line x1="33" y1="12" x2="57" y2="12" stroke="{SUELO}" stroke-width="2"/>'
+        + f'<line x1="7" y1="38" x2="31" y2="38" stroke="{SUELO}" stroke-width="2"/>'
+        + f'<line x1="32" y1="8" x2="32" y2="55" stroke="{LINEA}" stroke-width="3.5"/>'
+        + f'<line x1="32" y1="18" x2="52" y2="27" stroke="{ACENTO}" stroke-width="2.4"/>'
+        + _rect(50, 24, 5, 7)
+    ),
     "taludes": (
         f'<path d="M7 19 H22 L42 45 H57 V57 H7 Z" fill="{RELLENO}" opacity="0.8" '
         f'stroke="{SUELO}" stroke-width="2"/>'

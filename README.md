@@ -10,6 +10,7 @@ Módulos completos:
 - **Muros de contención** en voladizo y de gravedad: empujes, volcamiento, deslizamiento, capacidad portante, condición sísmica y diseño estructural del muro en voladizo.
 - **Pilotes**: capacidad axial de un pilote individual por punta y fricción con los factores de seguridad de la NSR-10 (H.4.7), fricción negativa, asentamiento elástico y carga lateral.
 - **Grupos de pilotes**: capacidad del grupo (NSR-10 H.4.4.1: suma de los pilotes, bloque y eficiencia), reparto de la carga con el dado rígido, asentamiento del grupo y diseño estructural del dado y de los pilotes (C.15).
+- **Pantallas**: tablestacas en arena en voladizo o ancladas con soporte libre: profundidad de empotramiento, fuerza en el ancla, momento máximo y módulo de sección (Das, cap. 9).
 - **Licuación**: factor de seguridad contra la licuación en cada ensayo SPT o lectura del CPT (Youd et al., 2001; Robertson y Wride, 1998), con el tamizado de la NSR-10 (H.10.2.2.2).
 - **Empujes de tierras**, **estabilidad de taludes**, **ensayos SPT y CPT** y **asentamientos**, sobre un perfil de suelo con nivel freático.
 
@@ -38,6 +39,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Muros: empuje | Rankine sobre el trasdós virtual (voladizo) o Coulomb sobre la cara trasera (gravedad), con relleno inclinado, sobrecarga uniforme y sobrecarga en franja (elasticidad, Jarquio); incremento sísmico de Mononobe-Okabe a 0.6H e inercia del muro | Das, muros de contención; NSR-10 H.6.8 y H.5.2.5 |
 | Muros: estabilidad | Volcamiento (MR/Mo y e/B), deslizamiento sin empuje pasivo, presiones de contacto (trapecio o triángulo) y capacidad portante con carga excéntrica e inclinada (B' = B − 2e) | NSR-10 Tabla H.6.9-1, H.6.7 y Tabla H.4.7-1 |
 | Muros en voladizo: diseño | Pantalla, puntera y talón a flexión y cortante con 1.2D + 1.6H + 1.6L y 0.9D + 1.0E + 1.6H; acero horizontal de la pantalla y de repartición de la base | NSR-10 B.2.4, C.14.1.2, C.14.3, C.7.12 |
+| Pantallas (tablestacas) | Arena con Rankine: voladizo (ecuación de cuarto grado) y anclada con soporte libre (cúbica); fuerza en el ancla, momento máximo integrando el diagrama de presión neta | Das, cap. 9 (secciones 9.4 y 9.9) |
 | Pilotes: punta | Meyerhof (Nq* con el límite ql) y Vesić (índice de rigidez reducido) en arena y en arcilla; correlaciones con el SPT (Meyerhof, Briaud) | Das, cap. 11 |
 | Pilotes: fricción | K σ'v tan δ' con profundidad crítica 15D y tan δ' = 2/3 tan φ' de la NSR-10; en arcilla alfa (NSR-10 Ec. H.4.7-3 o Das), beta y lambda; integración exacta por tramos | Das, cap. 11; NSR-10 H.4.7.2 |
 | Pilotes: capacidad admisible | Qp/FS punta + Qs/FS fuste − Qn, con fricción negativa sobre el plano neutro | NSR-10 H.4.4, Tablas H.4.7-1 y H.2.4-1 |
@@ -358,6 +360,7 @@ Todos los módulos usan el mismo marco de trabajo: a la derecha, el panel de **c
 - **Pilotes:** cuadros de perfil, agua, pilote, cargas, métodos y factores de seguridad; capacidad por punta y fricción con el dibujo del pilote en el perfil, la fricción unitaria y la resistencia acumulada; tabla de fricción por tramos y comparación de métodos (Meyerhof, Vesić, alfa, beta, lambda y SPT); asentamiento; carga lateral con las gráficas de desplazamiento, momento, cortante y reacción del suelo; memoria de cálculo.
 - **Grupos de pilotes:** cuadros de perfil, agua, pilotes y grupo, cargas y columna, dado y pilote, métodos y factores de seguridad; criterios de capacidad de H.4.4.1 con la comparación de eficiencias; corte del grupo en el perfil con el reparto 2:1 y planta del dado con la carga de cada pilote; asentamiento elástico y por consolidación; diseño del dado (punzonamiento, cortante, flexión, despiece y cantidades) y del pilote (C.15.11); memoria de cálculo.
 - **Empujes de tierras:** diagrama de presiones de Rankine sobre el perfil (suelo y agua) y calculadora de coeficientes de Rankine, Coulomb y Mononobe-Okabe.
+- **Pantallas:** cuadros de geometría, suelo, agua y ancla; dibujo de la pantalla con el diagrama de presión neta; profundidad teórica y de diseño, fuerza en el ancla, momento máximo y memoria.
 - **Taludes:** círculo crítico con Bishop simplificado, Spencer o Fellenius, FS de Bishop y Fellenius sobre el mismo círculo, y dibujo de estratos, nivel freático, dovelas y superficie de falla.
 - **Ensayo SPT:** correcciones del número de golpes, correlaciones (φ, Dr, su, E) y gráficas con la profundidad.
 - **Ensayo CPT:** registro de qc, fs y u2; perfiles de qt, Fr e Ic; tabla de clasificación por zonas SBTn y de parámetros (φ', Dr, E', su, OCR); licuación con Robertson y Wride.
@@ -409,6 +412,8 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Pantalla de 4 m, relleno horizontal φ = 30° | Mu = 1.6 × 64 kN·m/m, Vu = 1.6 × 48 kN/m | Cálculo manual |
 | Mononobe-Okabe en el trasdós virtual, φ = 30°, kh = 0.15 | KAE = 0.4329, incremento a 0.6H | Cálculo manual |
 | Spencer en un talud c-φ seco | Con θ = 0 el FS de momentos es igual al de Bishop; en la solución ΣQ = 0 y ΣQ cos(α − θ) = 0 | Demostración algebraica y cálculo |
+| Das 9.1, tablestaca en voladizo en arena | L4 = 4.75 m (el libro escribe ≈ 4.8, su cuártica da 4.747), Mmax = 209.4 kN·m/m, S = 1.217e-3 m³/m | Das, ejemplo 9.1 |
+| Das 9.5, tablestaca anclada (soporte libre) | L4 = 2.682 m (libro 2.7), F = 116.1 kN/m y Mmax = 352.0 kN·m/m con ese L4 (libro 115 y 344.9 con L4 = 2.7) | Das, ejemplo 9.5 |
 | Sobrecarga en franja: a' = 2, b' = 1, q = 40 kPa, H = 6 m | P = 45.61 kN/m a 3.96 m de la base (el libro da 45.63 con los ángulos redondeados) | Das, ejemplos 7.8 y 7.9 |
 | Perfil de diseño desde el SPT | φ promedio en la arena y c = su de Stroud en la arcilla | Cálculo manual |
 | Zapata de 1.36 × 1.36 m, φ' = 34°, Df = 1.22 m, NF a 0.61 m, FS = 3 | q = 15.40 kPa, Fqd = 1.235, Qall = 667.2 kN (el libro escribe Fqd = 1 + 1.05/B, que sale de Df en pies, y redondea B a 1.3 m) | Das, ejemplo 3.3 (edición SI) |
@@ -456,8 +461,11 @@ geotecnia_nsr10/
   empujes/
     coeficientes.py      K0, Rankine, Coulomb, Mononobe-Okabe
     presiones.py         diagrama de presión lateral y empuje sobre el perfil
+    franja.py            empuje de una sobrecarga en franja (elasticidad, Jarquio)
+  pantallas/
+    tablestacas.py       tablestacas en arena: voladizo y anclada (soporte libre)
   taludes/
-    circular.py          dovelas, Fellenius, Bishop y búsqueda del círculo crítico
+    circular.py          dovelas, Fellenius, Bishop, Spencer y búsqueda del círculo crítico
   muros/
     geometria.py         muros en voladizo y de gravedad: secciones, áreas y centroides
     estabilidad.py       empujes, fuerzas, volcamiento, deslizamiento y capacidad portante

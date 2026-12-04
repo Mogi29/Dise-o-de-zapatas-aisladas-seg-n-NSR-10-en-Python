@@ -23,6 +23,7 @@ MODULOS = {
     "Estructuras de contención": [
         st.Page("paginas/muros.py", title="Muros de contención", icon=":material/fence:"),
         st.Page("paginas/empujes.py", title="Empujes de tierras", icon=":material/east:"),
+        st.Page("paginas/pantallas.py", title="Pantallas", icon=":material/view_week:"),
     ],
     "Estabilidad": [
         st.Page("paginas/taludes.py", title="Taludes", icon=":material/landslide:"),

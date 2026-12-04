@@ -214,6 +214,8 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 22. App por módulos con ayuda en tres niveles; páginas de muros, empujes y SPT
 23. Módulo de pilotes: capacidad axial con la NSR-10, asentamiento y carga lateral
 24. Grupos de pilotes: capacidad, asentamiento, dado y diseño estructural del pilote
+25. App: página de inicio con cuadrícula de tarjetas de módulos
+26. App: marco de cuadros y etapas en todos los módulos
 
 ## Pendientes, en orden sugerido
 

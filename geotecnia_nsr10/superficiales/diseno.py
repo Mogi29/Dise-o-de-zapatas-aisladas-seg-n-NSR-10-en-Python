@@ -56,14 +56,14 @@ class Columna:
     c2: float  # dimensión en y [m]
 
 
-@dataclass
+@dataclass(frozen=True)  # se usa como valor por defecto de disenar_zapata
 class Materiales:
     fc: float = 21.0  # MPa
     fy: float = 420.0  # MPa
     lam: float = 1.0  # concreto de peso normal
 
 
-@dataclass
+@dataclass(frozen=True)  # se usa como valor por defecto de disenar_zapata
 class Opciones:
     Df: float = 1.5  # profundidad de desplante [m]
     gamma_prom: float = 20.0  # peso promedio zapata + relleno [kN/m3]

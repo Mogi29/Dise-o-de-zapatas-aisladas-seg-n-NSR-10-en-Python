@@ -2,7 +2,7 @@
 
 [![Pruebas](https://github.com/Mogi29/geotecnia-nsr10/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Mogi29/geotecnia-nsr10/actions/workflows/pruebas.yml)
 
-Librería en Python para el **diseño geotécnico** según la **NSR-10**, con interfaz web en Streamlit. Se organiza por módulos que comparten la misma descripción del suelo: cimentaciones superficiales, asentamientos, empujes, muros, taludes, pilotes y licuación.
+Librería en Python para el **diseño geotécnico** según la **NSR-10**, con interfaz web en Streamlit. Se organiza por módulos que comparten la misma descripción del suelo: cimentaciones superficiales, asentamientos, empujes, muros, taludes y pilotes (la licuación está en la hoja de ruta).
 
 Módulos completos:
 

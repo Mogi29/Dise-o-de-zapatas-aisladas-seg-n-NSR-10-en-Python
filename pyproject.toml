@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "geotecnia-nsr10"
 version = "0.1.0"
-description = "Diseño geotécnico según la NSR-10: zapatas aisladas, y en desarrollo asentamientos, empujes, muros, taludes y pilotes"
+description = "Diseño geotécnico según la NSR-10: zapatas aisladas, asentamientos, empujes, muros de contención, taludes, pilotes y grupos de pilotes"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

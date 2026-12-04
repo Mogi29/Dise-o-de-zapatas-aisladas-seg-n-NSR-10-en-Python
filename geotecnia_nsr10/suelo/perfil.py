@@ -68,6 +68,12 @@ class Estrato:
             raise ValueError("Un estrato con Cc necesita la relación de vacíos e0.")
         if self.ocr < 1:
             raise ValueError("OCR debe ser mayor o igual a 1.")
+        if self.Cc is not None and self.ocr > 1 and self.Cr is None:
+            raise ValueError("Un estrato compresible sobreconsolidado (OCR > 1) necesita el índice Cr.")
+        if not 0 <= self.phi < 50:
+            raise ValueError("phi debe estar entre 0 y 50 grados.")
+        if self.c < 0:
+            raise ValueError("La cohesión c no puede ser negativa.")
 
     @property
     def gamma_bajo_nf(self) -> float:

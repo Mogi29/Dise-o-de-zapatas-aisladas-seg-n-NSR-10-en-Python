@@ -43,6 +43,11 @@ class Talud:
     def __post_init__(self):
         if self.H <= 0 or not 0 < self.beta <= 90:
             raise ValueError("H debe ser positiva y beta estar entre 0 y 90 grados")
+        if self.perfil.profundidad_total <= self.H + 1e-9:
+            raise ValueError(
+                f"El perfil llega a {self.perfil.profundidad_total:g} m bajo la corona y debe pasar "
+                f"de la altura del talud (H = {self.H:g} m) para que los círculos puedan cortar el pie."
+            )
         nf = self.perfil.nivel_freatico
         if nf is not None and nf < self.H:
             raise ValueError(

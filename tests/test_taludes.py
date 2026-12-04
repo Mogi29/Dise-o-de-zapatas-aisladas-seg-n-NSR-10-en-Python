@@ -81,6 +81,8 @@ def test_errores():
         Talud(10, 95, PerfilSuelo([Estrato(30, 18, c=50)]))
     with pytest.raises(ValueError, match="nivel freático"):
         Talud(10, 30, PerfilSuelo([Estrato(30, 18, c=50)], nivel_freatico=5))
+    with pytest.raises(ValueError, match="altura del talud"):
+        Talud(10, 45, PerfilSuelo([Estrato(8, 18, c=10, phi=25)]))
     t = talud_arcilla(45)
     with pytest.raises(ValueError):
         dovelas(t, Circulo(50, 50, 1))  # no corta el talud

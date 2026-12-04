@@ -104,3 +104,15 @@ def test_datos_invalidos():
         PerfilSuelo([])
     with pytest.raises(ValueError):
         PerfilSuelo([Estrato(5, 18)], nivel_freatico=-1)
+
+
+def test_validacion_de_parametros_del_estrato():
+    with pytest.raises(ValueError, match="phi"):
+        Estrato(2, 18, phi=60)
+    with pytest.raises(ValueError, match="phi"):
+        Estrato(2, 18, phi=-5)
+    with pytest.raises(ValueError, match="cohesión"):
+        Estrato(2, 18, c=-5)
+    with pytest.raises(ValueError, match="Cr"):
+        Estrato(4, 17, Cc=0.3, e0=0.9, ocr=2)
+    Estrato(4, 17, Cc=0.3, Cr=0.05, e0=0.9, ocr=2)  # con Cr es válido

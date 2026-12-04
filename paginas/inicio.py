@@ -24,7 +24,8 @@ MODULOS = [
      "Capacidad del grupo (suma, bloque y eficiencia), reparto con el dado rígido, asentamiento "
      "y diseño estructural del dado y de los pilotes.", True),
     ("asentamientos", "Asentamientos", "Cimentaciones", "asentamientos",
-     "Asentamiento inmediato y por consolidación de una cimentación cualquiera.", False),
+     "Incremento de esfuerzo, asentamiento inmediato (Schmertmann), consolidación por subcapas "
+     "y curva de asentamiento en el tiempo de una cimentación rectangular.", True),
     ("muros", "Muros de contención", "Estructuras de contención", "muros",
      "Muros en voladizo y de gravedad: volcamiento, deslizamiento, excentricidad y capacidad "
      "portante con la Tabla H.6.9-1, sismo y refuerzo del voladizo.", True),

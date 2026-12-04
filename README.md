@@ -27,7 +27,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Incremento de esfuerzo | Boussinesq integrado sobre el rectángulo (Newmark) en cualquier punto, y método 2:1 | Das, esfuerzos en una masa de suelo |
 | Asentamiento inmediato | Schmertmann (1978) con E por estrato, C1, C2 y diagrama Iz para L/B entre 1 y 10 | Das, asentamientos |
 | Consolidación primaria | Arcillas NC y OC (OCR) por subcapas, con Δσ de Boussinesq bajo el centro | Terzaghi; Das, consolidación |
-| Tiempo de consolidación | Tv(U) y U(Tv) (serie exacta) | Terzaghi |
+| Tiempo de consolidación | Tv(U) y U(Tv) (serie exacta); curva S(t) con cv y Hdr de cada estrato compresible (drenaje simple o doble) | Terzaghi |
 | Coeficientes de empuje | Reposo (Jaky, con OCR), Rankine (relleno horizontal e inclinado), Coulomb, Mononobe-Okabe | Das, presión lateral de tierras |
 | Diagrama de empuje | Rankine activo o pasivo sobre el perfil, con cohesión, nivel freático y sobrecarga; empuje total y brazo | Das, presión lateral de tierras |
 | Estabilidad de taludes | Dovelas con Fellenius y Bishop simplificado, arco exacto en la base, presión de poros; búsqueda del círculo crítico en malla refinada (círculos de pie, de cara y de base) | Das, estabilidad de taludes |
@@ -183,16 +183,17 @@ r.cumple, r.licuables                # sin ensayos con FS < FS_min / los que se 
 Los estratos aceptan parámetros de deformación opcionales: `E` (asentamiento inmediato) y `Cc`, `Cr`, `e0`, `ocr`, `cv` (consolidación).
 
 ```python
-from geotecnia_nsr10.asentamientos import (asentamiento_consolidacion, asentamiento_schmertmann,
-                                           tiempo_consolidacion)
+from geotecnia_nsr10.asentamientos import (asentamiento_consolidacion, asentamiento_en_el_tiempo,
+                                           asentamiento_schmertmann, tiempo_consolidacion)
 
 perfil = PerfilSuelo(
     [Estrato(2, 18, phi=30, E=25000, nombre="Arena"),
-     Estrato(4, 17, gamma_sat=18, Cc=0.3, Cr=0.05, e0=0.9, ocr=1.5, nombre="Arcilla"),
+     Estrato(4, 17, gamma_sat=18, Cc=0.3, Cr=0.05, e0=0.9, ocr=1.5, cv=1.5, nombre="Arcilla"),
      Estrato(4, 20, E=80000, nombre="Grava")],
     nivel_freatico=2,
 )
-asentamiento_consolidacion(perfil, B=2, L=2, Df=1, q=150)["Sc"]   # m, bajo el centro
+cons = asentamiento_consolidacion(perfil, B=2, L=2, Df=1, q=150)   # cons["Sc"] en m, bajo el centro
+asentamiento_en_el_tiempo(perfil, cons, Df=1, t=1.0)["S"]          # m al cabo de 1 año (drenaje doble)
 tiempo_consolidacion(U=0.9, Hdr=2, cv=1.5)                         # años
 ```
 
@@ -334,6 +335,7 @@ La app está organizada por módulos, como una suite de programas de geotecnia: 
 Todos los módulos usan el mismo marco de trabajo: a la derecha, el panel de **cuadros** en el orden del flujo (proyecto, configuración, suelos, agua, geometría, cargas, métodos y luego los resultados y la memoria); arriba, el dibujo del modelo, siempre visible; abajo, el cuadro activo. La configuración (condición de diseño, método, límites) se edita en una ventana aparte. Empujes, taludes y muros admiten **etapas** (por ejemplo, nivel freático, sobrecarga o sismo distintos), que se agregan o quitan con + y − y se comparan en los resultados.
 
 - **Zapatas aisladas:** planta con el perímetro crítico de punzonamiento, chequeos, refuerzo, despiece con cantidades de obra y memoria de cálculo. La presión admisible se da directamente, se calcula con un suelo homogéneo o con un **perfil de suelo** editable (con nivel freático, columna estratigráfica, diagramas de esfuerzos y asentamientos).
+- **Asentamientos:** cuadros de perfil (con E, Cc, Cr, e0, OCR y cv), agua, cimentación y carga; incremento de esfuerzo bajo el centro (Boussinesq y 2:1) frente a 0.1 σ'v, asentamiento inmediato de Schmertmann, consolidación por subcapas, curva de asentamiento en el tiempo y memoria de cálculo.
 - **Muros de contención:** cuadros de geometría, material, relleno, fundación, sobrecarga y sismo; dibujo del muro con el diagrama de empuje, las fuerzas y la presión de contacto; chequeos de la NSR-10 en condición estática y sísmica, tabla de fuerzas, diseño del refuerzo y memoria.
 - **Pilotes:** cuadros de perfil, agua, pilote, cargas, métodos y factores de seguridad; capacidad por punta y fricción con el dibujo del pilote en el perfil, la fricción unitaria y la resistencia acumulada; tabla de fricción por tramos y comparación de métodos (Meyerhof, Vesić, alfa, beta, lambda y SPT); asentamiento; carga lateral con las gráficas de desplazamiento, momento, cortante y reacción del suelo; memoria de cálculo.
 - **Grupos de pilotes:** cuadros de perfil, agua, pilotes y grupo, cargas y columna, dado y pilote, métodos y factores de seguridad; criterios de capacidad de H.4.4.1 con la comparación de eficiencias; corte del grupo en el perfil con el reparto 2:1 y planta del dado con la carga de cada pilote; asentamiento elástico y por consolidación; diseño del dado (punzonamiento, cortante, flexión, despiece y cantidades) y del pilote (C.15.11); memoria de cálculo.
@@ -368,6 +370,7 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Schmertmann: zapata 2×2, Df = 1, q = 200 kPa, E = 20 MPa | Se = 12.97 mm | Cálculo manual (área del diagrama Iz) |
 | Consolidación NC: H = 4 m, Cc = 0.3, e0 = 0.9, σ'0 = 60, Δσ = 40 kPa | S = 140.1 mm (OC con σ'p = 80: 74.4 mm) | Cálculo manual |
 | Factor tiempo para U = 50 % y 90 % | Tv = 0.197 y 0.848 | Valores clásicos de Terzaghi |
+| Arcilla de 4 m, cv = 1.5 m²/año, t = 0.525 años | Drenaje doble: U = 50 %; drenaje simple: U = 25.0 % | Cálculo a mano con Tv(U) |
 | Empuje activo, arena φ = 30°, H = 6 m (seca / NF a 3 m) | 108 kN/m a 2.00 m / 140.43 kN/m a 1.77 m | Cálculo manual |
 | Empuje activo, arcilla c = 10 kPa, H = 6 m | 215.11 kN/m (zona de tracción z0 = 1.11 m) | Cálculo manual |
 | Coulomb φ = 30°, δ = 20° / Mononobe-Okabe φ = 30°, kh = 0.2 | Ka = 0.2973 / KAE = 0.4733 | Cálculo manual |
@@ -442,8 +445,8 @@ geotecnia_nsr10/
 tests/                   pruebas con pytest
 ejemplos/                scripts de ejemplo
 app.py                   interfaz en Streamlit: menú de módulos
-paginas/                 una página por módulo (inicio, zapatas, pilotes, grupo_pilotes, muros, empujes, taludes,
-                         spt, ayuda)
+paginas/                 una página por módulo (inicio, zapatas, pilotes, grupo_pilotes, asentamientos,
+                         muros, empujes, taludes, licuacion, spt, ayuda)
 ayuda/                   textos de la ayuda, un archivo Markdown por tema
 ayuda_app.py             botón ? y ventana de ayuda, árbol de temas y buscador
 utilidades_app.py        tabla de estratos, colores y tablas de resultados comunes a las páginas
@@ -483,7 +486,7 @@ Esta herramienta es de apoyo académico y profesional. Los resultados deben ser 
 - [x] Muros de contención en voladizo y de gravedad: estabilidad, sismo y diseño del refuerzo
 - [ ] Muros: longitudes de desarrollo, traslapos, despiece y cantidades de obra
 - [x] App organizada por módulos, con ayuda en tres niveles (dato, cuadro y página con buscador)
-- [ ] Página de asentamientos en la app
+- [x] Página de asentamientos en la app
 
 Módulos geotécnicos planeados, en orden:
 

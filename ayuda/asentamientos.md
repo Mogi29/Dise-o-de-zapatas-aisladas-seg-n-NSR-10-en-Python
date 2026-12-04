@@ -37,5 +37,20 @@ centro de la zapata.
 $t = T_v H_{dr}^2 / c_v$, con $T_v = (\pi/4)U^2$ para $U \le 0.6$ y
 $T_v = 1.781 - 0.933\log_{10}(100(1 - U))$ para $U > 0.6$.
 
+**Curva de asentamiento en el tiempo.** Cada estrato compresible consolida por
+separado con su $c_v$ y su espesor bajo la base H: $H_{dr} = H/2$ si drena por
+ambas caras (arena arriba y abajo) y $H_{dr} = H$ si la base es impermeable. A
+los t años, $T_v = c_v t / H_{dr}^2$, U sale de la serie exacta de Terzaghi y
+
+$$S(t) = S_e + \sum U_i(t)\,S_{c,i}$$
+
+El asentamiento inmediato se toma completo desde el inicio. No se incluye la
+consolidación secundaria.
+
+#### Profundidad de influencia
+
+En la página se dibuja el incremento bajo el centro junto con $0.1\,\sigma'_v$:
+por debajo del cruce, los estratos aportan poco al asentamiento.
+
 Referencia: Das, capítulos de esfuerzos en una masa de suelo, asentamientos y
 consolidación.

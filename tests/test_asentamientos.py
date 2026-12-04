@@ -6,7 +6,7 @@ Valores calculados a mano con las expresiones de cada módulo.
 import pytest
 
 from geotecnia_nsr10.asentamientos import (
-    asentamiento_capa, asentamiento_consolidacion, asentamiento_schmertmann, factor_esquina,
+    asentamiento_capa, asentamiento_consolidacion, asentamiento_en_el_tiempo, asentamiento_schmertmann, factor_esquina,
     factor_tiempo, grado_consolidacion, incremento_2a1, incremento_boussinesq,
     tiempo_consolidacion,
 )
@@ -203,3 +203,24 @@ def test_estrato_compresible_necesita_e0():
         Estrato(4, 18, Cc=0.3)
     with pytest.raises(ValueError):
         Estrato(4, 18, ocr=0.5)
+
+
+def test_asentamiento_en_el_tiempo():
+    # Arcilla de 4 m bajo la base, drenaje doble: Hdr = 2 m. Con cv = 1.5 m2/año,
+    # t = 0.197 * 4 / 1.5 = 0.5253 años da Tv = 0.197 y U = 50 %: S = Sc / 2.
+    # Con drenaje simple Hdr = 4 m: Tv = 0.197 / 4 = 0.04925, U = sqrt(4 Tv / pi) = 25.04 %.
+    perfil = PerfilSuelo(
+        [Estrato(2, 18, phi=30), Estrato(4, 17, gamma_sat=18, Cc=0.3, e0=0.9, cv=1.5, nombre="Arcilla"),
+         Estrato(4, 20)], nivel_freatico=2)
+    cons = asentamiento_consolidacion(perfil, 2, 2, 1, 150)
+    t = 0.197 * 4 / 1.5
+    r = asentamiento_en_el_tiempo(perfil, cons, 1, t)
+    assert r["estratos"][0]["Hdr"] == pytest.approx(2.0)
+    assert r["estratos"][0]["Sc"] == pytest.approx(cons["Sc"])
+    assert r["S"] == pytest.approx(cons["Sc"] / 2, rel=2e-3)
+    simple = asentamiento_en_el_tiempo(perfil, cons, 1, t, drenaje_doble=False)
+    assert simple["estratos"][0]["U"] == pytest.approx(0.2504, abs=1e-3)
+    assert asentamiento_en_el_tiempo(perfil, cons, 1, 0)["S"] == 0.0
+    sin_cv = PerfilSuelo([Estrato(2, 18), Estrato(4, 17, Cc=0.3, e0=0.9), Estrato(4, 20)])
+    with pytest.raises(ValueError):
+        asentamiento_en_el_tiempo(sin_cv, asentamiento_consolidacion(sin_cv, 2, 2, 1, 150), 1, 1)

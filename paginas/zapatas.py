@@ -22,8 +22,8 @@ MODO_PERFIL = "Perfil de suelo con nivel freático"
 MODOS = [MODO_Q_ADM, MODO_HOMOGENEO, MODO_PERFIL]
 
 ESTRATOS_INICIALES = pd.DataFrame([
-    ["Relleno", 1.0, 17.0, None, 0.0, 0.0, None, None, None, None, None],
-    ["Arena", 9.0, 18.0, 20.0, 0.0, 30.0, 25000.0, None, None, None, None],
+    ["Relleno", 1.0, 17.0, None, 0.0, 0.0, None, None, None, None, None, None],
+    ["Arena", 9.0, 18.0, 20.0, 0.0, 30.0, 25000.0, None, None, None, None, None],
 ], columns=list(COLUMNAS))
 
 CUADROS = [

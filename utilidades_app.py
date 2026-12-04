@@ -21,10 +21,11 @@ COLUMNAS = {
     "Cr": "Cr",
     "e0": "e0",
     "OCR": "ocr",
+    "cv [m2/año]": "cv",
 }
 # valor que toma cada atributo cuando la celda está vacía (gamma es obligatoria)
 VACIOS = {"nombre": "", "gamma_sat": None, "c": 0.0, "phi": 0.0, "E": None,
-          "Cc": None, "Cr": None, "e0": None, "ocr": 1.0}
+          "Cc": None, "Cr": None, "e0": None, "ocr": 1.0, "cv": None}
 COLORES_ESTRATOS = ["#d9c9a3", "#c2b280", "#a3b18a", "#b5a28c", "#cdb4a0", "#9fa99a"]
 
 
@@ -43,6 +44,7 @@ def config_estratos(tabla: pd.DataFrame) -> dict:
         "Cr": columna(min_value=0.0, max_value=1.0, step=0.01),
         "e0": columna(min_value=0.1, max_value=5.0, step=0.05),
         "OCR": columna(min_value=1.0, step=0.1),
+        "cv [m2/año]": columna(min_value=0.01, step=0.1, help="Coeficiente de consolidación, para el asentamiento en el tiempo"),
     }
     return {c: v for c, v in todas.items() if c in tabla.columns}
 

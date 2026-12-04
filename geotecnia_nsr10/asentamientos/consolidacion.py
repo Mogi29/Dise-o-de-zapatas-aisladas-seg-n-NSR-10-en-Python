@@ -106,3 +106,31 @@ def tiempo_consolidacion(U: float, Hdr: float, cv: float) -> float:
     if Hdr <= 0 or cv <= 0:
         raise ValueError("Hdr y cv deben ser mayores que cero")
     return factor_tiempo(U) * Hdr ** 2 / cv
+
+
+def asentamiento_en_el_tiempo(perfil: PerfilSuelo, consolidacion: dict, Df: float, t: float,
+                              drenaje_doble: bool = True) -> dict:
+    """Asentamiento por consolidación [m] a los t años.
+
+    Cada estrato compresible consolida por separado con su cv y su parte
+    bajo la base: Hdr = H/2 con drenaje por ambas caras o H con una sola.
+    `consolidacion` es el resultado de asentamiento_consolidacion.
+    Devuelve S(t) y, por estrato, su Sc, Hdr, Tv y U.
+    """
+    if t < 0:
+        raise ValueError("El tiempo no puede ser negativo")
+    estratos, total = [], 0.0
+    techo = 0.0
+    for e in perfil.estratos:
+        fondo = techo + e.espesor
+        if e.Cc is not None and fondo > Df:
+            if e.cv is None or e.cv <= 0:
+                raise ValueError(f"El estrato compresible '{e.nombre}' necesita cv")
+            Sc = sum(x["S"] for x in consolidacion["filas"] if techo < x["z"] < fondo)
+            Hdr = (fondo - max(techo, Df)) / (2 if drenaje_doble else 1)
+            Tv = e.cv * t / Hdr ** 2
+            U = grado_consolidacion(Tv)
+            total += U * Sc
+            estratos.append({"estrato": e.nombre, "Sc": Sc, "Hdr": Hdr, "cv": e.cv, "Tv": Tv, "U": U})
+        techo = fondo
+    return {"S": total, "estratos": estratos}

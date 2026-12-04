@@ -47,6 +47,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Pilotes: carga lateral | Viga sobre resortes de Winkler (k = nh z o constante) por elementos finitos, cabeza libre o empotrada; comprobación con Matlock y Reese | Das, cap. 11 |
 | Grupos de pilotes: capacidad | La menor de la suma de los pilotes, el bloque que los envuelve (cu Nc* en arcilla) y la suma reducida por eficiencia (Converse-Labarre, Los Angeles, Seiler y Keeney o bloque simplificado) | NSR-10 H.4.4.1; Das, cap. 11 |
 | Grupos de pilotes: cargas y asentamiento | Reparto con el dado rígido; asentamiento elástico de Vesić, Meyerhof (SPT) o CPT; consolidación con la carga a 2L/3 repartida 2:1 | NSR-10 H.4.4.1, H.4.8.4 y H.4.9; Das, cap. 11 |
+| Grupos de pilotes: método de resortes | Dado rígido (u, w, giro) sobre pilotes como vigas sobre resortes de Winkler y resorte axial kv = Q/se; N, H y M en cada cabeza y momento máximo en el fuste | Elementos finitos propios (`pilotes/lateral.py`) |
 | Dado sobre pilotes | Punzonamiento de la columna y del pilote más exigido (interior, de borde o de esquina), cortante con la fracción de cada reacción, flexión en la cara de la columna y anclaje del refuerzo del pilote | NSR-10 C.15.2.3, C.15.5.4, C.15.7, C.15.11.2 |
 | Pilote: diseño estructural | Esfuerzos axiales máximos, tracción por sismo, cuantía, longitud del refuerzo y estribos (vaciado en sitio o prefabricado) | NSR-10 C.15.11 y Tabla C.15.11-1 |
 | Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos; con excentricidad grande, contacto parcial sin tracción (exacto en una dirección, numérico en dos) si se acepta con `Opciones(contacto_min=...)` | — |
@@ -414,6 +415,7 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Spencer en un talud c-φ seco | Con θ = 0 el FS de momentos es igual al de Bishop; en la solución ΣQ = 0 y ΣQ cos(α − θ) = 0 | Demostración algebraica y cálculo |
 | Das 9.1, tablestaca en voladizo en arena | L4 = 4.75 m (el libro escribe ≈ 4.8, su cuártica da 4.747), Mmax = 209.4 kN·m/m, S = 1.217e-3 m³/m | Das, ejemplo 9.1 |
 | Das 9.5, tablestaca anclada (soporte libre) | L4 = 2.682 m (libro 2.7), F = 116.1 kN/m y Mmax = 352.0 kN·m/m con ese L4 (libro 115 y 344.9 con L4 = 2.7) | Das, ejemplo 9.5 |
+| Método de resortes, 3 pilotes, H = 0, cabezas articuladas | N_i = V/n + M x_i/Σx² exacto; con kv → ∞ cada pilote es uno de cabeza empotrada con H/n | Solución cerrada del dado rígido y `analisis_lateral` |
 | Sobrecarga en franja: a' = 2, b' = 1, q = 40 kPa, H = 6 m | P = 45.61 kN/m a 3.96 m de la base (el libro da 45.63 con los ángulos redondeados) | Das, ejemplos 7.8 y 7.9 |
 | Perfil de diseño desde el SPT | φ promedio en la arena y c = su de Stroud en la arcilla | Cálculo manual |
 | Zapata de 1.36 × 1.36 m, φ' = 34°, Df = 1.22 m, NF a 0.61 m, FS = 3 | q = 15.40 kPa, Fqd = 1.235, Qall = 667.2 kN (el libro escribe Fqd = 1 + 1.05/B, que sale de Df en pies, y redondea B a 1.3 m) | Das, ejemplo 3.3 (edición SI) |
@@ -476,6 +478,7 @@ geotecnia_nsr10/
     asentamiento.py      asentamiento elástico de Vesić
     lateral.py           carga lateral: viga sobre resortes de Winkler por elementos finitos
     grupo.py             grupos: eficiencia, bloque, capacidad (H.4.4.1), reparto y asentamiento
+    resortes.py          grupo por el método de resortes: dado rígido sobre vigas de Winkler
     dado.py              diseño del dado sobre pilotes y diseño estructural del pilote (C.15)
   superficiales/         cimentaciones superficiales
     capacidad.py         capacidad portante (también con carga inclinada)

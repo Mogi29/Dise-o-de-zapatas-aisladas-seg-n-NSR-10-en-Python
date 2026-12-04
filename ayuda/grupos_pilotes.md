@@ -121,5 +121,18 @@ Reproduce los ejemplos de Das de un grupo en arcilla (suma de pilotes y
 bloque), de asentamiento elástico de Vesić y de consolidación de un grupo, y
 las eficiencias de la Tabla 11.17 calculadas a mano.
 
+#### Método de resortes
+
+El cuadro **Método de resortes** analiza el dado rígido en el plano x-z con los
+pilotes como vigas sobre resortes de Winkler ($k = n_h z$) y un resorte axial
+$k_v = Q/s_e$, con el asentamiento elástico del pilote bajo su carga de
+servicio. De la viga se obtiene la rigidez de la cabeza para el desplazamiento
+y el giro; el dado tiene tres grados de libertad (desplazamiento horizontal u,
+asentamiento w y giro). Con la unión **empotrada**, el giro del dado dobla los
+pilotes y sus momentos en la cabeza toman parte del momento del dado; con la
+unión **articulada**, sin carga horizontal, el reparto axial es el del dado
+rígido. Para cada pilote se dan N, H y M en la cabeza y el momento máximo a lo
+largo del fuste.
+
 Referencia: Das, *Principles of Foundation Engineering*, edición SI,
 capítulo 11 (pilotes).

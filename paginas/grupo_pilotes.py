@@ -18,6 +18,7 @@ from geotecnia_nsr10.pilotes import (CONDICIONES, CONSTRUCCION, DISIPACION, EFIC
                                      asentamiento_grupo_vesic, asentamiento_pilote, capacidad_grupo,
                                      cargas_por_pilote, consolidacion_grupo, disenar_dado, disenar_pilote,
                                      repartir_carga)
+from geotecnia_nsr10.pilotes.resortes import grupo_resortes
 from geotecnia_nsr10.suelo import PerfilSuelo
 from geotecnia_nsr10.superficiales import Cargas, Columna, Materiales
 from utilidades_app import (COLORES_ESTRATOS, COLUMNAS, DEFECTOS_ASENTAMIENTO_PILOTE, DEFECTOS_FS_PILOTE,
@@ -47,6 +48,7 @@ CUADROS = [
     Cuadro("capacidad", "Capacidad del grupo", ":material/bar_chart:", 4),
     Cuadro("reparto", "Cargas en los pilotes", ":material/scatter_plot:", 4),
     Cuadro("asentamiento", "Asentamiento", ":material/south:", 4),
+    Cuadro("resortes", "Método de resortes", ":material/linear_scale:", 4),
     Cuadro("diseno_dado", "Diseño del dado", ":material/square_foot:", 4),
     Cuadro("diseno_pilote", "Diseño del pilote", ":material/straighten:", 4),
     Cuadro("memoria", "Memoria de cálculo", ":material/article:", 5),
@@ -62,6 +64,7 @@ f = Flujo("grupo_pilotes", CUADROS, comun={
     "fc_d": 28.0, "fy": 420.0, "borde": None, "recub": 0.15, "emp": 0.10,
     "disipacion": list(DISIPACION)[1], "construccion": None,
     "N60": 0.0, "qc": 0.0, "subcapas": True, "esp": 0.5, "s_max": 50.0,
+    "H_res": 60.0, "nh_res": 6000.0, "union_res": "empotrada",
     **DEFECTOS_METODOS_PILOTE, **DEFECTOS_ASENTAMIENTO_PILOTE, **DEFECTOS_FS_PILOTE,
 })
 
@@ -448,7 +451,7 @@ def lineas_memoria(c, s) -> list[str]:
     return memorias
 
 
-RESULTADOS = ("capacidad", "reparto", "asentamiento", "diseno_dado", "diseno_pilote", "memoria")
+RESULTADOS = ("capacidad", "reparto", "asentamiento", "resortes", "diseno_dado", "diseno_pilote", "memoria")
 if f.activo in RESULTADOS:
     with f.cuadro:
         if error is not None:
@@ -517,6 +520,42 @@ if f.activo in RESULTADOS:
                 tabla_cargas.append(fila)
             mostrar_tabla(tabla_cargas, {"D [kN]": 1, "L [kN]": 1, "D + L [kN]": 1, "1.4D [kN]": 1,
                                          "1.2D+1.6L [kN]": 1})
+
+        elif f.activo == "resortes":
+            encabezado("Método de resortes", "grupos_pilotes")
+            st.caption("Dado rígido sobre pilotes modelados como vigas sobre resortes de Winkler (lateral) y con un "
+                       "resorte axial kv = Q / se, con el asentamiento elástico del pilote bajo su carga de servicio. "
+                       "Análisis en el plano x-z: V = D + L con el dado y el relleno, M = MxD + MxL y la fuerza "
+                       "horizontal H.")
+            r1, r2, r3 = st.columns(3)
+            f.widget(r1.number_input, "H_res", "Fuerza horizontal H [kN]", min_value=0.0, step=10.0,
+                     help="Carga horizontal de servicio en la base de la columna, en la dirección x.")
+            f.widget(r2.number_input, "nh_res", "nh [kN/m3]", min_value=100.0, step=500.0,
+                     help="Módulo de reacción horizontal k = nh z (Das, Tabla 11.15).")
+            f.widget(r3.selectbox, "union_res", "Unión pilote-dado", ["empotrada", "articulada"],
+                     help="Empotrada: el dado transmite momento a los pilotes. Articulada: solo fuerzas.")
+            d = f.datos()
+            Q_pilote = c.Q_total / c.grupo.n
+            Qwp, Qws = repartir_carga(Q_pilote, r.Qp, r.Qs) if r.Qs > 0 else (Q_pilote, 0.0)
+            Es = d.Es if d.Es is not None else es_punta(c.perfil, c.pilote)
+            se = asentamiento_pilote(c.pilote, Qwp, Qws, Es=Es, mu_s=d.mu_s, xi=d.xi).se
+            try:
+                rr = grupo_resortes(c.pilote, [x for x, _ in c.grupo.posiciones], Q_pilote / se, c.Q_total,
+                                    d.H_res, d.MxD + d.MxL, nh=d.nh_res, union=d.union_res)
+            except ValueError as e:
+                st.error(str(e))
+                st.stop()
+            m = st.columns(4)
+            m[0].metric("kv por pilote", f"{Q_pilote / se / 1000:,.0f} MN/m", f"se = {se * 1000:.1f} mm",
+                        delta_color="off")
+            m[1].metric("Desplazamiento horizontal", f"{rr.u * 1000:.2f} mm")
+            m[2].metric("Asentamiento del dado", f"{rr.w * 1000:.2f} mm")
+            m[3].metric("Giro del dado", f"{rr.omega * 1000:.3f} mrad")
+            mostrar_tabla([{"x [m]": p["x"], "N [kN]": p["N"], "H [kN]": p["H"], "M cabeza [kN·m]": p["M"],
+                            "M máx [kN·m]": p["M_max"], "z M máx [m]": p["z_M_max"]} for p in rr.pilotes],
+                          {"N [kN]": 1, "H [kN]": 1, "M cabeza [kN·m]": 1, "M máx [kN·m]": 1})
+            st.caption("Los pilotes con la misma x aparecen una vez por cada fila en y y reciben lo mismo. Con la "
+                       "unión empotrada, los momentos en las cabezas toman parte del momento del dado.")
 
         elif f.activo == "asentamiento":
             encabezado("Asentamiento del grupo", "grupos_pilotes")

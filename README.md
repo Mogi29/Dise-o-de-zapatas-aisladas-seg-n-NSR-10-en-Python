@@ -10,7 +10,7 @@ Módulos completos:
 - **Muros de contención** en voladizo y de gravedad: empujes, volcamiento, deslizamiento, capacidad portante, condición sísmica y diseño estructural del muro en voladizo.
 - **Pilotes**: capacidad axial de un pilote individual por punta y fricción con los factores de seguridad de la NSR-10 (H.4.7), fricción negativa, asentamiento elástico y carga lateral.
 - **Grupos de pilotes**: capacidad del grupo (NSR-10 H.4.4.1: suma de los pilotes, bloque y eficiencia), reparto de la carga con el dado rígido, asentamiento del grupo y diseño estructural del dado y de los pilotes (C.15).
-- **Licuación**: factor de seguridad contra la licuación en cada ensayo SPT (Youd et al., 2001), con el tamizado de la NSR-10 (H.10.2.2.2).
+- **Licuación**: factor de seguridad contra la licuación en cada ensayo SPT o lectura del CPT (Youd et al., 2001; Robertson y Wride, 1998), con el tamizado de la NSR-10 (H.10.2.2.2).
 - **Empujes de tierras**, **estabilidad de taludes**, **ensayos SPT y CPT** y **asentamientos**, sobre un perfil de suelo con nivel freático.
 
 La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres niveles: el signo ? de cada dato, un botón ? en cada cuadro que abre la teoría y una página de ayuda con buscador.
@@ -26,6 +26,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | CPT: clasificación | qt corregida por u2; Qtn, Fr y Bq con el exponente n iterado; índice Ic y zonas SBTn | Robertson (1990, 2009); Robertson y Cabal |
 | CPT: correlaciones | su con Nkt, OCR con k = 0.33 (Ic ≥ 2.6); φ' de Kulhawy y Mayne, Dr y E' (Ic < 2.6) | Robertson y Cabal |
 | Licuación | CSR con rd de Liao y Whitman; (N1)60cs por finos; CRR7.5, MSF de Idriss y Kσ de Hynes y Olsen; FS = CRR7.5 MSF Kσ / CSR; sin evaluar los ensayos sobre el NF, en suelos cohesivos o con (N1)60cs ≥ 30 | Youd et al. (2001); NSR-10 H.7.4.5 y H.10.2.2.2 |
+| Licuación con el CPT | Qtn,cs = Kc Qtn con Kc(Ic); CRR7.5 de Robertson y Wride; mismos CSR, MSF y Kσ; sin evaluar Ic > 2.6 ni Qtn,cs ≥ 160 | Robertson y Wride (1998); Youd et al. (2001) |
 | Incremento de esfuerzo | Boussinesq integrado sobre el rectángulo (Newmark) en cualquier punto, y método 2:1 | Das, esfuerzos en una masa de suelo |
 | Asentamiento inmediato | Schmertmann (1978) con E por estrato, C1, C2 y diagrama Iz para L/B entre 1 y 10 | Das, asentamientos |
 | Consolidación primaria | Arcillas NC y OC (OCR) por subcapas, con Δσ de Boussinesq bajo el centro | Terzaghi; Das, consolidación |
@@ -189,6 +190,9 @@ from geotecnia_nsr10.licuacion import evaluar_licuacion
 r = evaluar_licuacion(sondeo, amax=0.25, Mw=7.0, finos=[15, 20, 10])
 print(r.resumen())
 r.cumple, r.licuables                # sin ensayos con FS < FS_min / los que se licúan
+
+from geotecnia_nsr10.licuacion import evaluar_licuacion_cpt
+evaluar_licuacion_cpt(cpt, amax=0.25, Mw=7.0)   # con un SondeoCPT (Robertson y Wride, 1998)
 ```
 
 ### Asentamientos
@@ -355,7 +359,7 @@ Todos los módulos usan el mismo marco de trabajo: a la derecha, el panel de **c
 - **Empujes de tierras:** diagrama de presiones de Rankine sobre el perfil (suelo y agua) y calculadora de coeficientes de Rankine, Coulomb y Mononobe-Okabe.
 - **Taludes:** círculo crítico con Bishop simplificado o Fellenius, FS de los dos métodos sobre el mismo círculo, y dibujo de estratos, nivel freático, dovelas y superficie de falla.
 - **Ensayo SPT:** correcciones del número de golpes, correlaciones (φ, Dr, su, E) y gráficas con la profundidad.
-- **Ensayo CPT:** registro de qc, fs y u2; perfiles de qt, Fr e Ic; tabla de clasificación por zonas SBTn y de parámetros (φ', Dr, E', su, OCR).
+- **Ensayo CPT:** registro de qc, fs y u2; perfiles de qt, Fr e Ic; tabla de clasificación por zonas SBTn y de parámetros (φ', Dr, E', su, OCR); licuación con Robertson y Wride.
 - **Licuación:** registro de golpes con el contenido de finos, sismo (amax y Mw), tabla con CSR, CRR y FS por ensayo y gráfica del FS con la profundidad.
 
 **Ayuda en tres niveles:** el signo ? junto a cada dato explica qué es, en qué unidades va y qué valor es típico; el botón ? de cada cuadro abre una ventana con la teoría (ecuaciones, hipótesis y numerales de la NSR-10); y la página **Ayuda y teoría** reúne todos los temas en un árbol con buscador. Los textos están en `ayuda/`, un archivo Markdown por tema, para corregirlos sin tocar el código.
@@ -381,6 +385,7 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | SPT: N = 20, Er = 45 %, barras de 5 m, σ' = 50 kPa | N60 = 12.75, (N1)60 = 18.03, φ = 38.99° | Cálculo manual |
 | CPT: qt = 10.1 MPa, fs = 50 kPa, σv = σ'v = 100 kPa | Qtn = 100, Fr = 0.5 %, Ic = 1.734 (zona 6), φ' = 39.6°, Dr = 53 %, E' = 64.5 MPa | Cálculo manual |
 | CPTu: qc = 800, u2 = 300, a = 0.8, σv = 90, u0 = 49.05 kPa | qt = 860 kPa, su = 55.0 kPa, OCR = 6.2, Bq = 0.326 | Cálculo manual |
+| Licuación con el CPT | Kc(2.0) = 1.300; CRR7.5 = 0.173 con Qtn,cs = 100 y 0.0833 con 40; CSR = 0.2343 a 6 m con NF a 2 m y amax = 0.25 g | Cálculo manual |
 | Licuación: z = 6 m, NF a 2 m, N = 12, FC = 15 %, amax = 0.25 g, Mw = 7.5 | CSR = 0.2364, (N1)60cs = 16.32, CRR7.5 = 0.1736, FS = 0.734 (1.059 con Mw = 6.5) | Cálculo manual |
 | Factor de influencia bajo la esquina, m = n = 1 / m = 2, n = 1 / m = n = 0.5 | 0.1752 / 0.1999 / 0.0840 | Tabla de Newmark |
 | Schmertmann: zapata 2×2, Df = 1, q = 200 kPa, E = 20 MPa | Se = 12.97 mm | Cálculo manual (área del diagrama Iz) |
@@ -431,6 +436,7 @@ geotecnia_nsr10/
     cpt.py               CPT: normalización, Ic, zonas SBTn y correlaciones (Robertson)
   licuacion/
     spt.py               potencial de licuación con el SPT (Youd et al., 2001)
+    cpt.py               potencial de licuación con el CPT (Robertson y Wride, 1998)
   asentamientos/
     esfuerzos.py         incremento de esfuerzo (Boussinesq y 2:1)
     inmediato.py         Schmertmann
@@ -481,7 +487,7 @@ utilidades_app.py        tabla de estratos, colores y tablas de resultados comun
 - **Muros:** relleno drenado (sin presión de agua, H.6.5 pide drenes y filtros), estratos horizontales bajo la base y empuje activo. El deslizamiento se verifica sin el empuje pasivo (H.6.7 b); el FS con pasivo solo se informa. La sobrecarga sobre el talón no se cuenta como estabilizante. En el muro de gravedad no se cuenta el suelo sobre la cara trasera. La estabilidad general del conjunto muro-terreno se revisa aparte, con el módulo de taludes. El diseño estructural da el refuerzo principal, pero todavía no las longitudes de desarrollo, los traslapos ni el despiece del muro.
 - **Pilotes:** capacidad a compresión; no se calcula la capacidad a tracción (H.4.4.1 la descarta si el pilote no se diseñó para ello). El plano neutro de la fricción negativa lo da el usuario, y en ese tramo se usa la misma fricción unitaria del fuste. En el asentamiento la carga se reparte entre punta y fuste en proporción a Qp y Qs (conservador para la punta). La carga lateral usa resortes lineales: con cargas grandes el suelo cerca de la superficie plastifica y el desplazamiento real es mayor.
 - **Grupos de pilotes:** grupos rectangulares de n1 × n2 pilotes iguales, con la misma separación en las dos direcciones, y dado rígido; el diseño estructural del pilote, y por eso la página, es solo para pilotes de concreto. La eficiencia se aplica al grupo completo, no a subgrupos. La carga de arrastre del grupo es n Qn (conservador). En suelos con fricción el bloque usa la fricción unitaria y la qp del pilote. El asentamiento elástico es el mayor de los métodos calculados y se suma al de consolidación. El dado se diseña con C.11.11 y C.15.5.4 (no con el modelo puntal-tensor del Apéndice C-A), con reacciones mayoradas solo de las cargas de la columna; no se revisan el punzonamiento combinado de dos pilotes cercanos ni la transferencia en la base de la columna (C.15.8). Del pilote se revisan los esfuerzos axiales y el refuerzo mínimo de C.15.11; la flexión por carga lateral (C.15.11.4) se diseña aparte.
-- **Licuación:** método simplificado con el SPT para terreno plano (sin Kα); no calcula el asentamiento ni el corrimiento lateral después de la licuación, y no evalúa los suelos finos cohesivos, que la NSR-10 pide revisar con IP, wn y LL.
+- **Licuación:** método simplificado con el SPT o el CPT para terreno plano (sin Kα); no calcula el asentamiento ni el corrimiento lateral después de la licuación, y no evalúa los suelos finos cohesivos, que la NSR-10 pide revisar con IP, wn y LL.
 
 Esta herramienta es de apoyo académico y profesional. Los resultados deben ser revisados por un ingeniero responsable.
 
@@ -523,7 +529,8 @@ Módulos geotécnicos planeados, en orden:
 - [x] Diseño estructural del pilote y del dado
 - [ ] Pilotes: curvas p-y no lineales, capacidad a tracción, flexocompresión del pilote y dado con puntal-tensor
 - [x] Potencial de licuación con el SPT (Youd et al., 2001; NSR-10 H.7.4)
-- [ ] Licuación: asentamiento y corrimiento lateral después de la licuación, y con el CPT
+- [x] Licuación con el CPT (Robertson y Wride, 1998)
+- [ ] Licuación: asentamiento y corrimiento lateral después de la licuación
 
 ## Licencia
 

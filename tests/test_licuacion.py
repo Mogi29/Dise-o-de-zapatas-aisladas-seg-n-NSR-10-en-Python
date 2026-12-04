@@ -81,3 +81,32 @@ def test_nivel_freatico_profundo_y_errores():
         evaluar_licuacion(sondeo, 0)
     with pytest.raises(ValueError, match="Mw"):
         evaluar_licuacion(sondeo, 0.25, Mw=10)
+
+
+# ---------------------------------------------------------------- con el CPT (Robertson y Wride, 1998)
+
+def test_factor_kc_y_crr_cpt():
+    from geotecnia_nsr10.licuacion import crr_75_cpt, factor_kc
+    # Kc(2.0) = -0.403*16 + 5.581*8 - 21.63*4 + 33.75*2 - 17.88 = 1.300
+    assert factor_kc(1.5) == 1.0
+    assert factor_kc(2.0) == pytest.approx(1.300, abs=1e-3)
+    # CRR7.5: Qtn,cs = 100 -> 93 * 0.1^3 + 0.08 = 0.173; Qtn,cs = 40 -> 0.833 * 0.04 + 0.05 = 0.08332
+    assert crr_75_cpt(100) == pytest.approx(0.173)
+    assert crr_75_cpt(40) == pytest.approx(0.08332)
+
+
+def test_licuacion_cpt_arena_limpia():
+    from geotecnia_nsr10.ensayos import SondeoCPT
+    from geotecnia_nsr10.licuacion import crr_75_cpt, evaluar_licuacion_cpt
+    # NF a 2 m, gamma = 18 / gamma_sat = 20, z = 6: sigma = 116, sigma' = 116 - 39.24 = 76.76 kPa
+    # rd = 1 - 0.00765*6 = 0.9541; CSR = 0.65 * 0.25 * 116 / 76.76 * 0.9541 = 0.2343; MSF(7.5) ~ 1, Ks = 1
+    perfil = PerfilSuelo([Estrato(15, 18, gamma_sat=20, phi=32)], nivel_freatico=2)
+    sondeo = SondeoCPT(perfil, [(1.0, 5000, 30), (6.0, 9000, 25), (8.0, 1500, 60)])
+    r = evaluar_licuacion_cpt(sondeo, amax=0.25, Mw=7.5)
+    seca, arena, fina = r.filas
+    assert seca["estado"] == "sobre el nivel freático"
+    assert arena["Ic"] <= 1.64 and arena["Kc"] == 1.0
+    assert arena["CSR"] == pytest.approx(0.2343, abs=1e-4)
+    assert arena["FS"] == pytest.approx(crr_75_cpt(arena["Qtn"]) * r.MSF / arena["CSR"])
+    assert fina["Ic"] > 2.6 and fina["FS"] is None
+    assert "LICÚA" in r.resumen() or "NO HAY" in r.resumen()

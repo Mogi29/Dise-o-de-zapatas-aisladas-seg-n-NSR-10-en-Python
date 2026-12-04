@@ -70,6 +70,20 @@ $$FS = \frac{CRR_{7.5}\,MSF\,K_\sigma}{CSR}$$
 Un ensayo con FS menor que el FS mínimo de la configuración se considera
 licuable. La NSR-10 no fija ese valor; es común usar entre 1.0 y 1.3.
 
+#### Con el CPT (Robertson y Wride, 1998)
+
+En la página del CPT, cuadro Licuación. CSR, MSF y $K_\sigma$ son los mismos;
+la resistencia sale de $Q_{tn}$ (normalización de Robertson, 2009) corregida a
+arena limpia con el índice $I_c$:
+
+$$Q_{tn,cs} = K_c\,Q_{tn}, \qquad K_c = \begin{cases} 1.0 & I_c \le 1.64 \\ -0.403 I_c^4 + 5.581 I_c^3 - 21.63 I_c^2 + 33.75 I_c - 17.88 & I_c > 1.64 \end{cases}$$
+
+$$CRR_{7.5} = 0.833\,\frac{Q_{tn,cs}}{1000} + 0.05 \;\;(Q_{tn,cs} < 50), \qquad CRR_{7.5} = 93\left(\frac{Q_{tn,cs}}{1000}\right)^3 + 0.08 \;\;(50 \le Q_{tn,cs} < 160)$$
+
+No se evalúan las lecturas sobre el nivel freático, las de comportamiento fino
+($I_c > 2.6$) ni las de arena densa ($Q_{tn,cs} \ge 160$). Con $I_c$ entre 2.4
+y 2.6, $K_c$ cambia mucho: conviene confirmar con muestras.
+
 #### Limitaciones
 
 - Terreno plano: no incluye el factor $K_\alpha$ de un talud.

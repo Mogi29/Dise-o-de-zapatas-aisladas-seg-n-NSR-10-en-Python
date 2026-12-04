@@ -10,6 +10,7 @@ from ayuda_app import encabezado
 from flujo_app import Cuadro, Flujo, Opcion
 from geotecnia_nsr10.ensayos import SondeoCPT
 from geotecnia_nsr10.ensayos.cpt import IC_FINOS, ZONAS_SBT
+from geotecnia_nsr10.licuacion import evaluar_licuacion_cpt
 from geotecnia_nsr10.suelo import PerfilSuelo
 from utilidades_app import config_estratos, dibujar_estratos, estratos_desde_tabla, mostrar_tabla
 
@@ -39,6 +40,7 @@ CUADROS = [
     Cuadro("lecturas", "Registro del cono", ":material/format_list_numbered:", 2),
     Cuadro("clasificacion", "Clasificación", ":material/category:", 3),
     Cuadro("parametros", "Parámetros", ":material/bar_chart:", 3),
+    Cuadro("licuacion", "Licuación", ":material/waves:", 3),
     Cuadro("memoria", "Memoria de cálculo", ":material/article:", 4),
 ]
 CONFIGURACION = [
@@ -56,7 +58,7 @@ CONFIGURACION = [
 ]
 
 f = Flujo("cpt", CUADROS, comun={
-    "a": 0.8, "Nkt": 14.0, "k_ocr": 0.33,
+    "a": 0.8, "Nkt": 14.0, "k_ocr": 0.33, "amax": 0.20, "Mw": 7.0, "FS_min": 1.0,
     "estratos": ESTRATOS_INICIALES, "lecturas": LECTURAS_INICIALES, "hay_nf": True, "nf": 1.5,
 })
 
@@ -154,7 +156,7 @@ with f.dibujo:
 # ---------------------------------------------------------------------------
 # Cuadros de resultados
 # ---------------------------------------------------------------------------
-if f.activo in ("clasificacion", "parametros", "memoria"):
+if f.activo in ("clasificacion", "parametros", "licuacion", "memoria"):
     with f.cuadro:
         if error is not None:
             st.error(error)
@@ -192,6 +194,49 @@ if f.activo in ("clasificacion", "parametros", "memoria"):
             plt.close(fig)
             st.caption("Las correlaciones son aproximadas: sirven para prediseño y para contrastar con ensayos "
                        "de laboratorio, no para reemplazarlos.")
+        elif f.activo == "licuacion":
+            encabezado("Licuación con el CPT", "licuacion")
+            c1, c2, c3 = st.columns(3)
+            f.widget(c1.number_input, "amax", "amax / g en la superficie", min_value=0.01, max_value=1.5,
+                     step=0.01, help="De la microzonificación sísmica o de un estudio de respuesta de sitio "
+                                     "(NSR-10 H.7.4.5); si no los hay, se suele estimar con Aa·Fa.")
+            f.widget(c2.number_input, "Mw", "Magnitud Mw", min_value=5.0, max_value=9.0, step=0.1,
+                     help="Magnitud del sismo de diseño; cambia el factor MSF.")
+            f.widget(c3.number_input, "FS_min", "FS mínimo", min_value=1.0, max_value=2.0, step=0.05,
+                     help="La NSR-10 no lo fija; es común usar entre 1.0 y 1.3.")
+            r = evaluar_licuacion_cpt(sondeo, d.amax, d.Mw, FS_min=d.FS_min)
+            calculadas = [x for x in r.filas if x["FS"] is not None]
+            if calculadas:
+                fig, ax = plt.subplots(figsize=(7, 3.2))
+                ax.plot([min(x["FS"], 3) for x in calculadas], [x["z"] for x in calculadas], "o-",
+                        color="tab:blue", ms=3, label="FS (se corta en 3)")
+                ax.axvline(r.FS_min, color="tab:red", ls="--", lw=1, label=f"FS mínimo = {r.FS_min:g}")
+                ax.set_ylim(perfil.profundidad_total, 0)
+                ax.set_xlim(0, 3)
+                ax.set_xlabel("Factor de seguridad contra la licuación", fontsize=8)
+                ax.set_ylabel("z [m]", fontsize=8)
+                ax.tick_params(labelsize=7)
+                ax.grid(alpha=0.3)
+                ax.legend(fontsize=7)
+                fig.tight_layout()
+                st.pyplot(fig)
+                plt.close(fig)
+            mostrar_tabla([{
+                "z [m]": x["z"], "sigma'v [kPa]": x["sigma_ef"], "Qtn": x["Qtn"], "Ic": x["Ic"], "Kc": x["Kc"],
+                "Qtn,cs": x["Qtn_cs"], "CSR": x["CSR"], "CRR7.5": x["CRR75"], "Ksigma": x["Ksigma"],
+                "FS": x["FS"], "Estado": x["estado"],
+            } for x in r.filas], {"sigma'v [kPa]": 1, "Qtn": 1, "Qtn,cs": 1, "CSR": 3, "CRR7.5": 3,
+                                  "Ksigma": 3})
+            if r.cumple:
+                st.success(f"Ninguna lectura tiene FS menor que {r.FS_min:g}.")
+            else:
+                st.error(f"Se licúan {len(r.licuables)} lecturas, entre z = {r.licuables[0]['z']:g} y "
+                         f"{r.licuables[-1]['z']:g} m. Evalúe asentamientos, corrimiento lateral y medidas de "
+                         "mitigación (NSR-10 H.7.4.5 y H.7.4.6).")
+            for a in r.avisos:
+                st.warning(a)
+            st.caption("Robertson y Wride (1998) en la versión del NCEER (Youd et al., 2001), con CSR, MSF y "
+                       "Ksigma iguales a los del método con el SPT.")
         else:
             encabezado("Memoria de cálculo", "cpt")
             st.code(sondeo.resumen(), language=None)

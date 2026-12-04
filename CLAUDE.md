@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 195 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
+pytest -v                      # 197 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -39,6 +39,8 @@ geotecnia_nsr10/
   licuacion/
     spt.py               Youd et al. (2001): CSR (rd de Liao y Whitman), (N1)60cs por finos, CRR7.5, MSF de Idriss,
                          Ksigma; tamizado de la NSR-10 H.10.2.2.2 -> ResultadoLicuacion
+    cpt.py               Robertson y Wride (1998): Kc(Ic), Qtn,cs, CRR7.5 con los mismos CSR, MSF y Ksigma
+                         -> ResultadoLicuacionCPT (cuadro Licuación de la página del CPT)
   asentamientos/
     esfuerzos.py         Boussinesq integrado (Newmark) en cualquier punto por superposición; método 2:1
     inmediato.py         Schmertmann (1978): C1, C2, diagrama Iz interpolado entre L/B = 1 y 10
@@ -233,6 +235,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 32. Módulo de licuación con el SPT (Youd et al., 2001) y su página
 33. Página de asentamientos y asentamiento en el tiempo por estrato
 34. Ensayo CPT: clasificación de Robertson, correlaciones y su página
+35. Licuación con el CPT (Robertson y Wride, 1998)
 
 ## Pendientes, en orden sugerido
 
@@ -241,8 +244,8 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 3. **Taludes:** sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon).
 4. **Exportar la memoria de cálculo** a Word o PDF (la página de asentamientos ya está).
 5. **Demo en Streamlit Community Cloud** (share.streamlit.io). El usuario conecta su cuenta.
-6. **Licuación:** la evaluación con el SPT ya está (Youd et al., 2001); faltan el asentamiento y el corrimiento lateral después de la licuación, Idriss y Boulanger como segundo método y la licuación con el CPT. Los grupos de pilotes, el dado y el diseño estructural del pilote ya están; faltan en pilotes: curvas p-y no lineales, capacidad a tracción, punta cerca de un cambio de estrato (hoy solo da un aviso), flexocompresión del pilote con la carga lateral (C.15.11.4), dado con puntal-tensor (Apéndice C-A), punzonamiento combinado de pilotes cercanos y C.15.8.
-7. **CPT:** la clasificación y las correlaciones ya están; falta usarlo en la capacidad de pilotes (LCPC o Eslami-Fellenius) y en la licuación (Robertson y Wride).
+6. **Licuación:** la evaluación con el SPT ya está (Youd et al., 2001); faltan el asentamiento y el corrimiento lateral después de la licuación, Idriss y Boulanger como segundo método (la licuación con el CPT ya está). Los grupos de pilotes, el dado y el diseño estructural del pilote ya están; faltan en pilotes: curvas p-y no lineales, capacidad a tracción, punta cerca de un cambio de estrato (hoy solo da un aviso), flexocompresión del pilote con la carga lateral (C.15.11.4), dado con puntal-tensor (Apéndice C-A), punzonamiento combinado de pilotes cercanos y C.15.8.
+7. **CPT:** la clasificación y las correlaciones ya están; falta usarlo en la capacidad de pilotes (LCPC o Eslami-Fellenius).
 8. **Modo revisión** de zapatas: el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
 9. Capacidad portante en suelos estratificados (Meyerhof y Hanna); redimensionar B por asentamiento.
 10. Excentricidad grande en zapatas (e > B/6, contacto parcial; `muros.estabilidad.presiones_contacto` ya lo resuelve en una dirección).

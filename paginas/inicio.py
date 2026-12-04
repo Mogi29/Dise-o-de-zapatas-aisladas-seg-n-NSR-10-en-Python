@@ -34,8 +34,9 @@ MODULOS = [
     ("taludes", "Taludes", "Estabilidad", "taludes",
      "Bishop simplificado y Fellenius con búsqueda del círculo crítico en un perfil de estratos "
      "con nivel freático.", True),
-    ("licuacion", "Licuación", "Estabilidad", None,
-     "Potencial de licuación de arenas a partir del SPT.", False),
+    ("licuacion", "Licuación", "Estabilidad", "licuacion",
+     "Factor de seguridad contra la licuación en cada ensayo SPT (Youd et al., 2001), con la "
+     "corrección por finos, la magnitud y el tamizado de la NSR-10.", True),
     ("spt", "Ensayo SPT", "Ensayos de campo", "spt",
      "Corrección a N60 y (N1)60 y correlaciones de ángulo de fricción, densidad relativa, "
      "resistencia no drenada y módulo de elasticidad.", True),
@@ -126,7 +127,7 @@ with acerca:
     st.markdown(
         "- Pilotes: curvas p-y no lineales, capacidad a tracción y flexión del pilote con la carga "
         "lateral.\n"
-        "- Licuación de arenas a partir del SPT y ensayo CPT.\n"
+        "- Ensayo CPT y licuación a partir del CPT.\n"
         "- Asentamientos de una cimentación cualquiera en su propia página.\n"
         "- Taludes con sobrecargas, nivel freático inclinado y sismo seudoestático.\n"
         "- Exportar la memoria de cálculo a Word o PDF.")

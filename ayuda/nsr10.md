@@ -18,6 +18,9 @@ texto del reglamento.
 | H.6.7 | Desplante mínimo de 1 m; deslizamiento sin empuje pasivo; capacidad portante como cimentación superficial | Muros |
 | H.6.8 | Empujes sísmicos con los coeficientes de H.5.2.5 | Muros |
 | Tabla H.6.9-1 | FS indirectos de muros: deslizamiento, volcamiento y excentricidad | Muros |
+| H.7.4.4 | Suelos susceptibles a la licuación: depósitos recientes, saturados, arenas finas y limosas sueltas; limos de baja plasticidad con humedad cercana al límite líquido | Licuación |
+| H.7.4.5 | Evaluación con métodos determinísticos o probabilísticos reconocidos internacionalmente, con amax, Mw y la resistencia a la penetración; amax de la microzonificación o de un estudio de respuesta de sitio | Licuación |
+| H.10.2.2.2 | Se puede suponer que no hay amenaza de licuación si (N1)60 ≥ 30 bajo el nivel freático, el contenido de arcilla pasa de 20 % o el nivel freático está a 15 m o más bajo la superficie (10 m bajo el cimiento más profundo) | Licuación |
 
 #### Título B, cargas
 

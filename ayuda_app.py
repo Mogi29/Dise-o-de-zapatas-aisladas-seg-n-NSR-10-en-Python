@@ -33,6 +33,7 @@ ARBOL = {
         "zapatas": "Diseño estructural de zapatas",
         "asentamientos": "Asentamientos",
         "spt": "Ensayo SPT: correcciones y correlaciones",
+        "licuacion": "Potencial de licuación con el SPT",
         "empujes": "Empujes de tierras",
         "muros": "Muros de contención: estabilidad",
         "muros_diseno": "Muros de contención: diseño estructural",

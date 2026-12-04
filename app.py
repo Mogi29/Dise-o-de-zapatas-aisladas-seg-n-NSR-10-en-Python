@@ -25,6 +25,7 @@ MODULOS = {
     ],
     "Estabilidad": [
         st.Page("paginas/taludes.py", title="Taludes", icon=":material/landslide:"),
+        st.Page("paginas/licuacion.py", title="Licuación", icon=":material/waves:"),
     ],
     "Ensayos de campo": [
         st.Page("paginas/spt.py", title="Ensayo SPT", icon=":material/straighten:"),

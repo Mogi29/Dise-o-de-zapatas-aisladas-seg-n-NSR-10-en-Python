@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 202 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
+pytest -v                      # 204 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -132,7 +132,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 - **Norma:** NSR-10 Título C para el concreto (equivalente en estos chequeos a ACI 318-08) y Título H para la geotecnia: factores de seguridad de capacidad portante (Tabla H.4.7-1), pilotes (H.4.4, H.4.7.2 y H.4.7.3), grupos de pilotes (H.4.4.1, H.4.8.4 y H.4.9.2), muros (H.6 y Tabla H.6.9-1), coeficiente sísmico (H.5.2.5) y taludes (Tabla H.2.4-1). Los numerales se verificaron en `../libros/NSR-10.pdf`; `ayuda/nsr10.md` tiene la lista.
 - **Nivel freático en la capacidad portante:** q = σ'(Df) y γ_eq = [σ'(Df + B) − σ'(Df)] / B. Esto reproduce exactamente los casos I, II y III de Das y funciona con varios estratos. c y φ son los del estrato de apoyo; si hay un cambio de estrato entre Df y Df + B solo se emite un aviso (Meyerhof y Hanna está pendiente). El perfil debe llegar al menos hasta Df + B, si no se lanza `ValueError`.
 - **Excentricidad grande:** `presiones_suelo(P, Mx, My, B, L)` da (q_max, q_min, fracción en contacto) sin tracción. En una dirección es exacta (contacto 3(B/2 − e)); en dos se resuelve el plano de presiones en una malla de 60 × 60 con Newton y búsqueda lineal (sin ella la iteración del conjunto activo oscilaba con n = 60); se valida con la pirámide de una esquina (q_max = 6P/(ab)). Por defecto `contacto_min = None` y se exige el núcleo, como antes. La presión última siempre se calcula sin tracción. Al agrandar L por el ancho de la columna ahora también se recalculan q_max y q_min (antes quedaban las del L anterior).
-- **Con momentos**, el diseño estructural usa la presión última máxima como si fuera uniforme. Es conservador y está documentado como limitación.
+- **Presión real en el diseño estructural:** `plano_presiones` da el plano q = max(0, a + b x + c y) de cada combinación mayorada (lineal, triangular exacto o el numérico del contacto parcial). `_solicitaciones` lo integra con el punto medio (40 × 40 por zona): punzonamiento Pu − ∫ dentro de b0, cortante más allá de d de la cara y momento en la cara, el mayor de los dos lados y de las dos combinaciones. A las funciones de `concreto` se les pasa la presión uniforme equivalente que da ese Vu, así que no cambiaron. Sin momentos el resultado es idéntico al anterior. `qu` del resultado sigue siendo la presión máxima (para la memoria). No incluye C.11.11.7.
 - **Posición de la columna:** en una zapata aislada centrada la columna siempre es interna (αs = 40). `concreto.punzonamiento(..., posicion="borde"|"esquinera")` ya calcula el perímetro de 3 o 2 lados con αs de 30 o 20, pero el diseño completo no lo usa todavía. Queda listo para las zapatas medianeras. No incluye la transferencia de momento por excentricidad del cortante (C.11.11.7).
 - **Proyecto de referencia:** se revisó `santiagovasquez1/DisenioZapatasWeb` (Angular, 2020, **sin licencia**: no copiar código) solo para sacar ideas de funciones. Errores que no hay que repetir: un factor fijo de 1.4 sobre la presión de servicio y calcular d sin descontar el diámetro de la barra.
 - **Taludes:** el perfil se mide desde la corona; pie en (0, 0), la masa desliza hacia −x. La base de cada dovela usa la longitud exacta del arco. En Bishop, el límite m_α ≥ 0.2 se aplica **solo** a dovelas del pie (α < 0); aplicarlo a dovelas casi verticales junto a la corona bajaba el FS hasta un 10 %. La superficie de falla es el tramo continuo del arco que sale por la corona: si el arco toca el terreno en el pie, termina ahí (círculos de pie de Taylor con el punto más bajo a la izquierda del pie). Se rechazan los círculos cuyo arco inferior llega a la vertical sin salir a la superficie. El nivel freático debe estar a la altura del pie o más abajo (`ValueError` si no).
@@ -166,6 +166,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 | Factor de esquina de Newmark m = n = 1 / m = 2, n = 1 / m = n = 0.5 | 0.1752 / 0.1999 / 0.0840 |
 | Schmertmann: zapata 2×2, Df = 1, γ = 18, q = 200, E = 20 MPa | Se = 12.97 mm (con E = 10/30 MPa en dos estratos: 20.37 mm) |
 | Consolidación: H = 4, Cc = 0.3, Cr = 0.05, e0 = 0.9, σ'0 = 60, Δσ = 40 | NC 140.1 mm; OC σ'p = 120: 23.4 mm; σ'p = 80: 74.4 mm |
+| Zapata 2 × 2, Pu = 1000, Mux = 200, columna 0.4, d = 0.4 | Vu punzonamiento 840, cortante 296 kN; Mu cara 230.4 (x) y 160 kN·m (y) |
 | Tv para U = 50 % y 90 % | 0.197 y 0.848 |
 | Arcilla de 4 m bajo la base, cv = 1.5, t = 0.197·4/1.5 años | U = 50 % (drenaje doble), 25.0 % (simple) |
 | Empuje activo arena φ = 30°, γ = 18, H = 6 (seca / NF a 3 m, γsat = 20) | 108 kN/m a 2.00 m / 140.43 kN/m a 1.769 m |
@@ -239,6 +240,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 35. Licuación con el CPT (Robertson y Wride, 1998)
 36. Descarga de la memoria de cálculo en texto y en Word
 37. Zapatas: contacto parcial con excentricidad grande
+38. Zapatas: diseño estructural con la distribución real de presiones
 
 ## Pendientes, en orden sugerido
 
@@ -251,7 +253,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 7. **CPT:** la clasificación y las correlaciones ya están; falta usarlo en la capacidad de pilotes (LCPC o Eslami-Fellenius).
 8. **Modo revisión** de zapatas: el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
 9. Capacidad portante en suelos estratificados (Meyerhof y Hanna); redimensionar B por asentamiento.
-10. Excentricidad grande: hecha en el dimensionamiento; falta usar la distribución real de presiones (trapezoidal o parcial) en el diseño estructural, que hoy toma la máxima como uniforme.
+10. Transferencia de momento por excentricidad del cortante en el punzonamiento (C.11.11.7).
 11. Cuadro de varias zapatas con exportación a Excel; unidades tonf y kgf/cm²; transferencia de fuerzas en la base de la columna (C.15.8); presión trapezoidal real en el diseño; zapatas medianeras y combinadas.
 
 ## Ruta de aprendizaje acordada

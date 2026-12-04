@@ -5,7 +5,10 @@
    efectiva $q_{adm} - \gamma_{prom} D_f$, que descuenta el peso de la zapata y
    del relleno sobre ella.
 2. **Presión última** con las combinaciones 1.4D y 1.2D + 1.6L de la NSR-10
-   (B.2.4). Con momentos se toma la presión máxima como uniforme (conservador).
+   (B.2.4). El punzonamiento, el cortante y la flexión se calculan con la
+   distribución real de presiones de cada combinación (uniforme, trapezoidal o
+   triangular si hay contacto parcial), integrada sobre la zona de cada
+   chequeo; manda la combinación más desfavorable en cada uno.
 3. **Altura h**: la menor, en múltiplos de 5 cm, que cumple punzonamiento,
    cortante en una dirección y flexión controlada por tracción.
 4. **Refuerzo** en las dos direcciones, con la banda central en zapatas

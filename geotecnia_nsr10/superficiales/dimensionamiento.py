@@ -27,7 +27,19 @@ def presiones(P: float, Mx: float, My: float, B: float, L: float) -> tuple[float
 
 
 def presiones_suelo(P: float, Mx: float, My: float, B: float, L: float, n: int = 60) -> tuple[float, float, float]:
-    """(q_max, q_min, fracción del área en contacto) sin tracción en el suelo.
+    """(q_max, q_min, fracción del área en contacto) sin tracción en el suelo
+    (ver _presiones_y_plano)."""
+    return _presiones_y_plano(P, Mx, My, B, L, n)[:3]
+
+
+def plano_presiones(P: float, Mx: float, My: float, B: float, L: float, n: int = 60) -> tuple[float, float, float]:
+    """(a, b, c) del plano de presiones: q(x, y) = max(0, a + b x + c y), con el
+    origen en el centro de la zapata, x en la dirección de B y Mx = P ex."""
+    return _presiones_y_plano(P, Mx, My, B, L, n)[3]
+
+
+def _presiones_y_plano(P: float, Mx: float, My: float, B: float, L: float, n: int = 60) -> tuple:
+    """(q_max, q_min, fracción del área en contacto, (a, b, c)) sin tracción en el suelo.
 
     Si la resultante cae en el núcleo central es la distribución lineal.
     Si no, parte de la base se despega (q_min = 0):
@@ -45,11 +57,16 @@ def presiones_suelo(P: float, Mx: float, My: float, B: float, L: float, n: int =
         raise ValueError("La resultante cae fuera de la zapata")
     qmax, qmin = presiones(P, Mx, My, B, L)
     if qmin >= 0:
-        return qmax, qmin, 1.0
+        return qmax, qmin, 1.0, (P / (B * L), 12 * Mx / (B ** 3 * L), 12 * My / (B * L ** 3))
     if ey == 0 or ex == 0:
-        e, lado, otro = (ex, B, L) if ey == 0 else (ey, L, B)
+        e, lado, otro, M = (ex, B, L, Mx) if ey == 0 else (ey, L, B, My)
         largo = 3 * (lado / 2 - e)
-        return 2 * P / (largo * otro), 0.0, largo / lado
+        qmax = 2 * P / (largo * otro)
+        # triángulo de presiones: cero a una distancia `largo` del borde más cargado
+        pendiente = math.copysign(qmax / largo, M)
+        a = qmax - pendiente * math.copysign(lado / 2, M)
+        plano = (a, pendiente, 0.0) if ey == 0 else (a, 0.0, pendiente)
+        return qmax, 0.0, largo / lado, plano
 
     # Dos direcciones (por simetría, con ex, ey >= 0). Se resuelve el equilibrio
     #   F(a, b, c) = suma de max(0, a + b x + c y) [1, x, y] dA - [P, P ex, P ey] = 0
@@ -104,7 +121,8 @@ def presiones_suelo(P: float, Mx: float, My: float, B: float, L: float, n: int =
     if norma(f) > 1e-3:
         raise ValueError("No convergió el cálculo de la presión con contacto parcial")
     activas = sum(1 for x, y in celdas if z[0] + z[1] * x + z[2] * y > 0)
-    return z[0] + z[1] * B / 2 + z[2] * L / 2, 0.0, activas / n ** 2
+    plano = (z[0], math.copysign(z[1], Mx), math.copysign(z[2], My))
+    return z[0] + z[1] * B / 2 + z[2] * L / 2, 0.0, activas / n ** 2, plano
 
 
 def _redondear_arriba(x: float, paso: float) -> float:

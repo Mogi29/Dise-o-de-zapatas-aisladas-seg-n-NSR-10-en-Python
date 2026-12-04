@@ -71,6 +71,37 @@ def test_diseno_con_contacto_parcial():
     assert r.qu >= presiones(Pu, Mux, 0, r.B, r.L)[0] - 1e-9
 
 
+def test_solicitaciones_con_presion_trapezoidal():
+    from geotecnia_nsr10.superficiales.diseno import _solicitaciones
+    from geotecnia_nsr10.superficiales.dimensionamiento import plano_presiones
+    # Pu = 1000, Mux = 200, zapata 2 x 2: q = 250 + 150 x (100 a 400 kPa). Columna 0.4 x 0.4, d = 0.4.
+    plano = plano_presiones(1000, 200, 0, 2, 2)
+    assert plano == pytest.approx((250, 150, 0))
+    s = _solicitaciones([(1000, plano)], 2, 2, 0.4, 0.4, 0.4)
+    # punzonamiento: 1000 - 250 * 0.8^2 = 840 kN (el término lineal se anula en la zona simétrica)
+    assert s["pz"] == pytest.approx(840)
+    # cortante a d de la cara (x = 0.6): 2 * [250 * 0.4 + 75 (1 - 0.36)] = 296 kN
+    assert s["vx"] == pytest.approx(296)
+    # momento en la cara (x = 0.2), u = x - 0.2: 2 * int_0^0.8 (280 + 150 u) u du = 2 * (89.6 + 25.6) = 230.4
+    # (con la presión máxima uniforme daba 400 * 2 * 0.8^2 / 2 = 256)
+    assert s["mx"] == pytest.approx(230.4, rel=1e-4)
+    # en y la presión media es 250: 500 kN/m de ancho por int_0^0.8 u du = 0.32 -> 160 kN·m
+    assert s["my"] == pytest.approx(160, rel=1e-4)
+
+
+def test_solicitaciones_con_contacto_parcial():
+    from geotecnia_nsr10.superficiales.diseno import _solicitaciones
+    from geotecnia_nsr10.superficiales.dimensionamiento import plano_presiones
+    # Pu = 1000, Mux = 500, zapata 2 x 2: triángulo de 666.7 kPa en x = 1 a 0 en x = -0.5
+    plano = plano_presiones(1000, 500, 0, 2, 2)
+    a, b, _ = plano
+    assert a + b * 1 == pytest.approx(2000 / 3) and a + b * (-0.5) == pytest.approx(0)
+    assert plano_presiones(1000, -500, 0, 2, 2)[1] == pytest.approx(-b)  # momento al otro lado
+    # momento en la cara x = 0.2: q = 444.44 (u + 0.7), 2 * 444.44 * (0.8^3/3 + 0.7 * 0.8^2/2) = 350.8 kN·m
+    s = _solicitaciones([(1000, plano)], 2, 2, 0.4, 0.4, 0.4)
+    assert s["mx"] == pytest.approx(2 * 4000 / 9 * (0.8 ** 3 / 3 + 0.35 * 0.64), rel=1e-3)
+
+
 def test_diseno_completo_cumple():
     r = disenar_zapata(Cargas(PD=600, PL=300), Columna(0.4, 0.4), q_adm=250)
     assert r.cumple

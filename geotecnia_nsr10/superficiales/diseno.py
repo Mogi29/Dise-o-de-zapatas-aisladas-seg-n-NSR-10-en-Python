@@ -24,7 +24,7 @@ from ..asentamientos import asentamiento_consolidacion, asentamiento_schmertmann
 from ..estructural import barras, concreto, despiece
 from ..suelo import PerfilSuelo
 from .capacidad import ParametrosSuelo, capacidad_portante, capacidad_portante_perfil
-from .dimensionamiento import dimensionar_planta, presiones_suelo
+from .dimensionamiento import dimensionar_planta, plano_presiones, presiones_suelo
 
 
 @dataclass
@@ -179,13 +179,65 @@ def _presion_ultima(cargas: Cargas, B: float, L: float):
     return mejor
 
 
-def _chequear(h, db, B, L, col, mat, op, qu):
+def _planos_ultimos(cargas: Cargas, B: float, L: float) -> list[tuple[float, tuple]]:
+    """(Pu, plano de presiones) de cada combinación mayorada, sin tracción en el suelo."""
+    return [(Pu, plano_presiones(Pu, Mux, Muy, B, L))
+            for Pu, Mux, Muy in cargas.combinaciones_ultimas().values()]
+
+
+def _integrar(plano, x1, x2, y1, y2, brazo=None, n=40) -> float:
+    """Integral de q = max(0, a + b x + c y) (por el brazo, si se da) sobre el
+    rectángulo [x1, x2] x [y1, y2], con el punto medio en n x n celdas (exacta
+    donde todo el rectángulo está comprimido)."""
+    if x2 <= x1 or y2 <= y1:
+        return 0.0
+    a, b, c = plano
+    dx, dy = (x2 - x1) / n, (y2 - y1) / n
+    total = 0.0
+    for i in range(n):
+        x = x1 + (i + 0.5) * dx
+        for j in range(n):
+            y = y1 + (j + 0.5) * dy
+            q = a + b * x + c * y
+            if q > 0:
+                total += q * (brazo(x, y) if brazo else 1.0)
+    return total * dx * dy
+
+
+def _solicitaciones(planos, B, L, c1, c2, d) -> dict:
+    """Vu y Mu de cada chequeo con la distribución real de presiones (la mayor
+    de las combinaciones y de los dos lados de la columna)."""
+    b1, b2 = c1 + d, c2 + d
+    xs, ys = c1 / 2 + d, c2 / 2 + d  # secciones de cortante a d de la cara
+    s = {"pz": 0.0, "vx": 0.0, "vy": 0.0, "mx": 0.0, "my": 0.0}
+    for Pu, p in planos:
+        s["pz"] = max(s["pz"], Pu - _integrar(p, -b1 / 2, b1 / 2, -b2 / 2, b2 / 2))
+        s["vx"] = max(s["vx"], _integrar(p, xs, B / 2, -L / 2, L / 2), _integrar(p, -B / 2, -xs, -L / 2, L / 2))
+        s["vy"] = max(s["vy"], _integrar(p, -B / 2, B / 2, ys, L / 2), _integrar(p, -B / 2, B / 2, -L / 2, -ys))
+        s["mx"] = max(s["mx"], _integrar(p, c1 / 2, B / 2, -L / 2, L / 2, lambda x, y: x - c1 / 2),
+                      _integrar(p, -B / 2, -c1 / 2, -L / 2, L / 2, lambda x, y: -c1 / 2 - x))
+        s["my"] = max(s["my"], _integrar(p, -B / 2, B / 2, c2 / 2, L / 2, lambda x, y: y - c2 / 2),
+                      _integrar(p, -B / 2, B / 2, -L / 2, -c2 / 2, lambda x, y: -c2 / 2 - y))
+    return s
+
+
+def _chequear(h, db, B, L, col, mat, op, planos):
+    """Chequeos de concreto con la distribución real de presiones. Las
+    funciones de concreto reciben la presión uniforme equivalente que da el
+    mismo Vu o Mu."""
     d = concreto.peralte_efectivo(h, op.recubrimiento, db)
-    pz = concreto.punzonamiento(qu, B, L, col.c1, col.c2, d, mat.fc, mat.lam)
-    vx = concreto.cortante_una_direccion(qu, B, L, col.c1, d, mat.fc, mat.lam)
-    vy = concreto.cortante_una_direccion(qu, L, B, col.c2, d, mat.fc, mat.lam)
-    fx = concreto.acero_flexion(concreto.momento_cara(qu, B, L, col.c1), L, d, h, mat.fc, mat.fy)
-    fy = concreto.acero_flexion(concreto.momento_cara(qu, L, B, col.c2), B, d, h, mat.fc, mat.fy)
+    s = _solicitaciones(planos, B, L, col.c1, col.c2, d)
+    b1, b2 = col.c1 + d, col.c2 + d
+
+    def equivalente(valor, base):
+        return valor / base if base > 0 else 0.0
+    pz = concreto.punzonamiento(equivalente(s["pz"], B * L - b1 * b2), B, L, col.c1, col.c2, d, mat.fc, mat.lam)
+    vx = concreto.cortante_una_direccion(equivalente(s["vx"], L * ((B - col.c1) / 2 - d)), B, L, col.c1, d,
+                                         mat.fc, mat.lam)
+    vy = concreto.cortante_una_direccion(equivalente(s["vy"], B * ((L - col.c2) / 2 - d)), L, B, col.c2, d,
+                                         mat.fc, mat.lam)
+    fx = concreto.acero_flexion(s["mx"], L, d, h, mat.fc, mat.fy)
+    fy = concreto.acero_flexion(s["my"], B, d, h, mat.fc, mat.fy)
     return d, pz, vx, vy, fx, fy
 
 
@@ -253,7 +305,9 @@ def disenar_zapata(
     if crecio:
         avisos.append("Se agrandó la zapata para que el refuerzo alcance a anclarse (C.12.2.2 y C.12.5.2).")
     if Mx or My:
-        avisos.append("Con momentos se usó la presión última máxima como uniforme (conservador).")
+        avisos.append("Con momentos, el cortante y la flexión se calcularon con la distribución real de presiones "
+                      "(trapezoidal, o triangular si hay contacto parcial); no se incluye la transferencia de "
+                      "momento por excentricidad del cortante en el punzonamiento (C.11.11.7).")
     if planta["contacto"] < 1:
         avisos.append(f"La resultante de servicio sale del núcleo central: solo el {100 * planta['contacto']:.0f} % "
                       "de la base queda en contacto con el suelo (q_max sin tracción en el suelo).")
@@ -279,11 +333,12 @@ def _estructura(cargas, columna, materiales, opciones, h_max, B, L) -> dict:
     """Diseño estructural de una zapata de B x L: presión última, altura h,
     refuerzo, banda central y despiece."""
     combinacion, qu = _presion_ultima(cargas, B, L)
+    planos = _planos_ultimos(cargas, B, L)
 
     db = barras.BARRAS[opciones.barra_supuesta][0]
     h = opciones.h_inicial
     while h <= h_max + 1e-9:
-        d, pz, vx, vy, fx, fy = _chequear(h, db, B, L, columna, materiales, opciones, qu)
+        d, pz, vx, vy, fx, fy = _chequear(h, db, B, L, columna, materiales, opciones, planos)
         ok = (d >= 0.15 and pz["cumple"] and vx["cumple"] and vy["cumple"]
               and fx["cumple"] and fy["cumple"])
         if ok:

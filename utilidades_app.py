@@ -3,6 +3,7 @@
 import pandas as pd
 import streamlit as st
 
+from geotecnia_nsr10.ensayos import perfil_interpretado
 from geotecnia_nsr10.pilotes import (CONDICIONES, FS_FUSTE_NSR10, FS_PUNTA_NSR10, METODOS_ARCILLA, METODOS_PUNTA,
                                      Pilote)
 from geotecnia_nsr10.suelo import Estrato, PerfilSuelo
@@ -81,6 +82,21 @@ def mostrar_tabla(filas, decimales: dict[str, int] | None = None):
     formato = {col: st.column_config.NumberColumn(format=f"%.{decimales.get(col, 2)}f")
                for col in df.columns if col in decimales or pd.api.types.is_float_dtype(df[col])}
     st.dataframe(df, hide_index=True, width="stretch", placeholder="—", column_config=formato)
+
+
+def mostrar_perfil_interpretado(sondeo):
+    """Cuadro "Perfil de diseño" de las páginas del SPT y del CPT: c, phi y E
+    promediados del sondeo en cada estrato (ensayos.perfil_interpretado)."""
+    _, tabla = perfil_interpretado(sondeo)
+    mostrar_tabla([{
+        "Estrato": t["estrato"], "Desde [m]": t["z1"], "Hasta [m]": t["z2"], "Lecturas": t["lecturas"],
+        "Comportamiento": t["tipo"], "c [kPa]": t["c"], "phi [°]": t["phi"],
+        "E [MPa]": None if t["E"] is None else t["E"] / 1000,
+    } for t in tabla], {"Lecturas": 0, "c [kPa]": 1, "phi [°]": 1, "E [MPa]": 1})
+    st.caption("Promedio de las lecturas de cada estrato: si la mayoría son granulares, phi (y E' si el ensayo "
+               "lo da) con c = 0; si son finas, c = su con phi = 0 (análisis no drenado). Un estrato sin "
+               "lecturas conserva los datos del perfil. Copie estos valores en la tabla de estratos de zapatas, "
+               "pilotes o muros, o úselos con más criterio (por ejemplo, un valor inferior al promedio).")
 
 
 def estratos_desde_tabla(tabla: pd.DataFrame) -> list[Estrato]:

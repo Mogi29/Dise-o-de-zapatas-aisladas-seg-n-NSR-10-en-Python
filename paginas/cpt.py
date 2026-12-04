@@ -12,7 +12,8 @@ from geotecnia_nsr10.ensayos import SondeoCPT
 from geotecnia_nsr10.ensayos.cpt import IC_FINOS, ZONAS_SBT
 from geotecnia_nsr10.licuacion import evaluar_licuacion_cpt
 from geotecnia_nsr10.suelo import PerfilSuelo
-from utilidades_app import config_estratos, dibujar_estratos, estratos_desde_tabla, mostrar_tabla
+from utilidades_app import (config_estratos, dibujar_estratos, estratos_desde_tabla, mostrar_perfil_interpretado,
+                            mostrar_tabla)
 
 encabezado("Ensayo de penetración de cono (CPT)", "cpt", nivel="title")
 
@@ -40,6 +41,7 @@ CUADROS = [
     Cuadro("lecturas", "Registro del cono", ":material/format_list_numbered:", 2),
     Cuadro("clasificacion", "Clasificación", ":material/category:", 3),
     Cuadro("parametros", "Parámetros", ":material/bar_chart:", 3),
+    Cuadro("diseno", "Perfil de diseño", ":material/stacked_line_chart:", 3),
     Cuadro("licuacion", "Licuación", ":material/waves:", 3),
     Cuadro("memoria", "Memoria de cálculo", ":material/article:", 4),
 ]
@@ -156,7 +158,7 @@ with f.dibujo:
 # ---------------------------------------------------------------------------
 # Cuadros de resultados
 # ---------------------------------------------------------------------------
-if f.activo in ("clasificacion", "parametros", "licuacion", "memoria"):
+if f.activo in ("clasificacion", "parametros", "diseno", "licuacion", "memoria"):
     with f.cuadro:
         if error is not None:
             st.error(error)
@@ -237,6 +239,9 @@ if f.activo in ("clasificacion", "parametros", "licuacion", "memoria"):
                 st.warning(a)
             st.caption("Robertson y Wride (1998) en la versión del NCEER (Youd et al., 2001), con CSR, MSF y "
                        "Ksigma iguales a los del método con el SPT.")
+        elif f.activo == "diseno":
+            encabezado("Perfil de diseño", "cpt")
+            mostrar_perfil_interpretado(sondeo)
         else:
             encabezado("Memoria de cálculo", "cpt")
             f.memoria(sondeo.resumen(), "Memoria de cálculo del ensayo CPT")

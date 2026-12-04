@@ -36,6 +36,7 @@ geotecnia_nsr10/
                          Dr (Skempton), su (Stroud), Es (Kulhawy y Mayne); SondeoSPT sobre un perfil
     cpt.py               qt, Qtn con n iterado (Robertson 2009), Fr, Bq, Ic, zonas SBTn; su (Nkt), OCR (k),
                          phi (Kulhawy y Mayne), Dr, E'; SondeoCPT sobre un perfil (qc, fs, u2 en kPa)
+    interpretacion.py    perfil_interpretado: c, phi y E promediados del SPT o CPT por estrato (cuadro Perfil de diseño)
   licuacion/
     spt.py               Youd et al. (2001): CSR (rd de Liao y Whitman), (N1)60cs por finos, CRR7.5, MSF de Idriss,
                          Ksigma; tamizado de la NSR-10 H.10.2.2.2 -> ResultadoLicuacion
@@ -244,6 +245,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 38. Zapatas: diseño estructural con la distribución real de presiones
 39. Zapatas: transferencia de momento en el punzonamiento (C.11.11.7)
 40. Zapata validada con Das (3.3, A.5 y A.6) y cuantía mínima de C.7.12.2.1
+41. Perfil de diseño interpretado desde el SPT o el CPT
 
 ## Pendientes, en orden sugerido
 

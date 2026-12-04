@@ -57,3 +57,12 @@ ensayos de laboratorio, no para reemplazarlos.
 
 Referencia: Robertson y Cabal, *Guide to Cone Penetration Testing for
 Geotechnical Engineering*.
+
+### Perfil de diseño
+
+El cuadro **Perfil de diseño** resume el sondeo en un valor por estrato del
+perfil, como se hace al interpretar un sondeo a mano. Se toman las lecturas de
+cada estrato: si la mayoría tiene comportamiento granular, se promedian phi (y
+E', si el ensayo lo da) con c = 0; si la mayoría es fina, c = su promedio con
+phi = 0 (análisis no drenado). Un estrato sin lecturas conserva sus datos. Es
+un punto de partida: el promedio no siempre es el valor de diseño adecuado.

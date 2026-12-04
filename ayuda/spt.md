@@ -29,3 +29,12 @@ con $p_a$ = 100 kPa.
 
 Las correlaciones son aproximadas: sirven para prediseño y para contrastar
 con ensayos de laboratorio, no para reemplazarlos.
+
+### Perfil de diseño
+
+El cuadro **Perfil de diseño** resume el sondeo en un valor por estrato del
+perfil, como se hace al interpretar un sondeo a mano. Se toman las lecturas de
+cada estrato: si la mayoría tiene comportamiento granular, se promedian phi (y
+E', si el ensayo lo da) con c = 0; si la mayoría es fina, c = su promedio con
+phi = 0 (análisis no drenado). Un estrato sin lecturas conserva sus datos. Es
+un punto de partida: el promedio no siempre es el valor de diseño adecuado.

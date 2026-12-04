@@ -10,7 +10,8 @@ from ayuda_app import encabezado
 from flujo_app import Cuadro, Flujo, Opcion
 from geotecnia_nsr10.ensayos import SondeoSPT, modulo_arena
 from geotecnia_nsr10.suelo import PerfilSuelo
-from utilidades_app import config_estratos, dibujar_estratos, estratos_desde_tabla, mostrar_tabla
+from utilidades_app import (config_estratos, dibujar_estratos, estratos_desde_tabla, mostrar_perfil_interpretado,
+                            mostrar_tabla)
 
 encabezado("Ensayo de penetración estándar (SPT)", "spt", nivel="title")
 
@@ -35,6 +36,7 @@ CUADROS = [
     Cuadro("agua", "Agua", ":material/water_drop:", 2),
     Cuadro("golpes", "Registro de golpes", ":material/format_list_numbered:", 3),
     Cuadro("resultados", "Resultados", ":material/bar_chart:", 4),
+    Cuadro("diseno", "Perfil de diseño", ":material/stacked_line_chart:", 4),
     Cuadro("memoria", "Memoria de cálculo", ":material/article:", 4),
 ]
 CONFIGURACION = [
@@ -147,7 +149,7 @@ with f.dibujo:
 # ---------------------------------------------------------------------------
 # Cuadros de resultados
 # ---------------------------------------------------------------------------
-if f.activo in ("resultados", "memoria"):
+if f.activo in ("resultados", "diseno", "memoria"):
     with f.cuadro:
         if error is not None:
             st.error(error)
@@ -178,6 +180,9 @@ if f.activo in ("resultados", "memoria"):
             plt.close(fig)
             st.caption("Las correlaciones son aproximadas: sirven para prediseño y para contrastar con ensayos "
                        "de laboratorio, no para reemplazarlos.")
+        elif f.activo == "diseno":
+            encabezado("Perfil de diseño", "spt")
+            mostrar_perfil_interpretado(sondeo)
         else:
             encabezado("Memoria de cálculo", "spt")
             f.memoria(sondeo.resumen(), "Memoria de cálculo del ensayo SPT")

@@ -98,3 +98,20 @@ def test_datos_invalidos():
         SondeoSPT(perfil, golpes=[])
     with pytest.raises(ValueError):
         SondeoSPT(perfil, golpes=[(8.0, 10)])  # fuera del perfil
+
+
+def test_perfil_interpretado(sondeo):
+    # Arena (0 a 6 m): phi promedio de z = 1.5 y 3 m; arcilla (6 a 12 m): su de z = 7 m (37.62, arriba)
+    from geotecnia_nsr10.ensayos import perfil_interpretado
+    phis = [f["phi"] for f in sondeo.tabla() if f["phi"] is not None]
+    perfil, tabla = perfil_interpretado(sondeo)
+    arena, arcilla = perfil.estratos
+    assert arena.phi == pytest.approx(sum(phis) / 2) and arena.c == 0
+    assert arcilla.c == pytest.approx(37.62, abs=0.01) and arcilla.phi == 0
+    assert [t["tipo"] for t in tabla] == ["granular", "fino"]
+    # los pesos y el nivel freático no cambian
+    assert perfil.esfuerzo_efectivo(10) == pytest.approx(sondeo.perfil.esfuerzo_efectivo(10))
+    # un estrato sin ensayos conserva sus parámetros
+    p2 = PerfilSuelo([Estrato(2, 18, phi=30), Estrato(3, 17, c=25)])
+    _, t2 = perfil_interpretado(SondeoSPT(p2, golpes=[(1.0, 10)]))
+    assert t2[1]["tipo"] == "sin lecturas" and t2[1]["c"] == 25

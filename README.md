@@ -25,6 +25,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | SPT: correlaciones | φ (Hatanaka y Uchida), Dr (Skempton), su (Stroud), Es de arenas (Kulhawy y Mayne) | Ver `ensayos/spt.py` |
 | CPT: clasificación | qt corregida por u2; Qtn, Fr y Bq con el exponente n iterado; índice Ic y zonas SBTn | Robertson (1990, 2009); Robertson y Cabal |
 | CPT: correlaciones | su con Nkt, OCR con k = 0.33 (Ic ≥ 2.6); φ' de Kulhawy y Mayne, Dr y E' (Ic < 2.6) | Robertson y Cabal |
+| Perfil de diseño | c, φ y E promediados del SPT o del CPT en cada estrato (granular o fino según la mayoría de las lecturas) | `ensayos/interpretacion.py` |
 | Licuación | CSR con rd de Liao y Whitman; (N1)60cs por finos; CRR7.5, MSF de Idriss y Kσ de Hynes y Olsen; FS = CRR7.5 MSF Kσ / CSR; sin evaluar los ensayos sobre el NF, en suelos cohesivos o con (N1)60cs ≥ 30 | Youd et al. (2001); NSR-10 H.7.4.5 y H.10.2.2.2 |
 | Licuación con el CPT | Qtn,cs = Kc Qtn con Kc(Ic); CRR7.5 de Robertson y Wride; mismos CSR, MSF y Kσ; sin evaluar Ic > 2.6 ni Qtn,cs ≥ 160 | Robertson y Wride (1998); Youd et al. (2001) |
 | Incremento de esfuerzo | Boussinesq integrado sobre el rectángulo (Newmark) en cualquier punto, y método 2:1 | Das, esfuerzos en una masa de suelo |

@@ -43,6 +43,7 @@ texto del reglamento.
 | C.11.1.3.1 | Sección crítica de cortante a d de la cara del apoyo |
 | C.11.2.1.1 | Cortante del concreto en una dirección |
 | C.11.11.2.1 | Punzonamiento |
+| C.11.11.7 y C.13.5.3.2 | Transferencia de momento por excentricidad del cortante: γv = 1 − γf (Ec. C.11-37), γf (Ec. C.13-1) y φvn = φVc/(b0 d) (Ec. C.11-38) |
 | C.12.1.1 | La tracción calculada en el refuerzo se desarrolla a cada lado de la sección |
 | C.14.1.2 | Muros de contención en voladizo: flexión con C.10 y refuerzo horizontal mínimo de C.14.3.3 |
 | C.14.3.3 | Cuantía mínima horizontal en muros: 0.0020 (No. 5 o menores, fy >= 420 MPa) o 0.0025 |

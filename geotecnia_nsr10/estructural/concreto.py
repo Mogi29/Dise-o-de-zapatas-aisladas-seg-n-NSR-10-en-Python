@@ -92,6 +92,33 @@ def punzonamiento(qu, B, L, c1, c2, d, fc, lam=1.0, posicion="interna") -> dict:
             "posicion": posicion, "relacion": Vu / phiVc, "cumple": Vu <= phiVc}
 
 
+def esfuerzo_punzonamiento(Vu, Mux, Muy, c1, c2, d) -> dict:
+    """Esfuerzo cortante máximo [kPa] en la sección crítica de una columna
+    interior con transferencia de momento por excentricidad del cortante
+    (C.11.11.7.2), sumando los dos momentos en la esquina más esforzada:
+
+        vu = Vu / (b0 d) + gamma_vx |Mux| (b1/2) / Jcx + gamma_vy |Muy| (b2/2) / Jcy
+
+    gamma_v = 1 - gamma_f (Ec. C.11-37), gamma_f = 1 / (1 + 2/3 sqrt(b1/b2))
+    (Ec. C.13-1), con b1 el lado de la sección crítica en la dirección del
+    momento. Jc = d b1^3/6 + b1 d^3/6 + d b2 b1^2/2 es la propiedad de la
+    sección crítica análoga al momento polar de inercia.
+    Mux produce excentricidad en x (actúa sobre el lado c1).
+    """
+    b1, b2 = c1 + d, c2 + d
+    b0 = 2 * (b1 + b2)
+
+    def gamma_v(l1, l2):
+        return 1 - 1 / (1 + 2 / 3 * math.sqrt(l1 / l2))
+
+    def jc(l1, l2):
+        return d * l1 ** 3 / 6 + l1 * d ** 3 / 6 + d * l2 * l1 ** 2 / 2
+    gvx, gvy = gamma_v(b1, b2), gamma_v(b2, b1)
+    Jcx, Jcy = jc(b1, b2), jc(b2, b1)
+    vu = Vu / (b0 * d) + gvx * abs(Mux) * b1 / 2 / Jcx + gvy * abs(Muy) * b2 / 2 / Jcy
+    return {"vu": vu, "gamma_vx": gvx, "gamma_vy": gvy, "Jcx": Jcx, "Jcy": Jcy}
+
+
 def cortante_una_direccion(qu, lado, ancho, c, d, fc, lam=1.0) -> dict:
     """Cortante como viga a una distancia d de la cara de la columna.
 

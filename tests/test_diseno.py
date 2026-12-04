@@ -102,6 +102,33 @@ def test_solicitaciones_con_contacto_parcial():
     assert s["mx"] == pytest.approx(2 * 4000 / 9 * (0.8 ** 3 / 3 + 0.35 * 0.64), rel=1e-3)
 
 
+def test_esfuerzo_punzonamiento_con_momento():
+    from geotecnia_nsr10.estructural.concreto import esfuerzo_punzonamiento
+    # Columna 0.4 x 0.4, d = 0.4: b1 = b2 = 0.8, b0 = 3.2 m
+    # gamma_f = 1 / (1 + 2/3) = 0.6 (Ec. C.13-1) -> gamma_v = 0.4 (Ec. C.11-37)
+    # Jc = 0.4*0.8^3/6 + 0.8*0.4^3/6 + 0.4*0.8*0.8^2/2 = 0.145067 m4
+    # vu = 840/(3.2*0.4) + 0.4*200*0.4/0.145067 = 656.25 + 220.59 = 876.84 kPa
+    e = esfuerzo_punzonamiento(840, 200, 0, 0.4, 0.4, 0.4)
+    assert e["gamma_vx"] == pytest.approx(0.4)
+    assert e["Jcx"] == pytest.approx(0.145067, abs=1e-6)
+    assert e["vu"] == pytest.approx(876.84, abs=0.01)
+    # sin momento es el cortante promedio; con momentos en x y en y se suman en la esquina
+    assert esfuerzo_punzonamiento(840, 0, 0, 0.4, 0.4, 0.4)["vu"] == pytest.approx(656.25)
+    assert esfuerzo_punzonamiento(840, 200, 200, 0.4, 0.4, 0.4)["vu"] == pytest.approx(656.25 + 2 * 220.59,
+                                                                                         abs=0.02)
+
+
+def test_diseno_con_momento_revisa_c11117():
+    r = disenar_zapata(Cargas(PD=600, PL=300, MxD=60, MxL=30), Columna(0.4, 0.4), q_adm=250)
+    p = r.punzonamiento
+    assert p["cumple"] and p["vu"] <= p["phi_vn"]
+    assert p["relacion"] == pytest.approx(p["vu"] / p["phi_vn"])
+    assert p["vu"] > p["Vu"] / (p["b0"] * r.d)  # el momento aumenta el esfuerzo
+    assert "C.11.11.7" in r.resumen()
+    # sin momentos no se agrega la revisión
+    assert "vu" not in disenar_zapata(Cargas(PD=600, PL=300), Columna(0.4, 0.4), q_adm=250).punzonamiento
+
+
 def test_diseno_completo_cumple():
     r = disenar_zapata(Cargas(PD=600, PL=300), Columna(0.4, 0.4), q_adm=250)
     assert r.cumple

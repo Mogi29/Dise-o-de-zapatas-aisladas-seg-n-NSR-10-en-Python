@@ -47,6 +47,18 @@ $$0.17\left(1 + \frac{2}{\beta}\right)\lambda\sqrt{f'_c}\,b_0 d \qquad 0.083\lef
 
 y se exige $V_u \le \phi V_c$ con $\phi = 0.75$.
 
+**Con momentos (C.11.11.7).** Parte del momento de la columna se transfiere a
+la zapata por excentricidad del cortante. Con $b_1$ el lado de la sección
+crítica en la dirección del momento y $b_2$ el otro:
+
+$$\gamma_f = \frac{1}{1 + \frac{2}{3}\sqrt{b_1/b_2}} \;\text{(Ec. C.13-1)}, \qquad \gamma_v = 1 - \gamma_f \;\text{(Ec. C.11-37)}$$
+
+$$v_u = \frac{V_u}{b_0 d} + \frac{\gamma_{vx} M_{ux}\,b_1/2}{J_{cx}} + \frac{\gamma_{vy} M_{uy}\,b_2/2}{J_{cy}} \le \phi v_n = \frac{\phi V_c}{b_0 d} \;\text{(Ec. C.11-38)}$$
+
+con $J_c = d b_1^3/6 + b_1 d^3/6 + d\,b_2 b_1^2/2$. Se usa el momento completo de
+la columna en cada combinación (conservador) y los dos momentos se suman en
+la esquina más esforzada.
+
 #### Cortante en una dirección (C.11.2.1.1)
 
 Sección a d de la cara de la columna: $V_c = 0.17\,\lambda\sqrt{f'_c}\,b\,d$.

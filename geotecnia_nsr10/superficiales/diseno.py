@@ -143,7 +143,9 @@ class ResultadoZapata:
             + (f"; contacto parcial en el {100 * self.planta['contacto']:.0f} % del área"
                if self.planta.get("contacto", 1.0) < 1 else ""),
             f"Presión última ({self.combinacion}): qu = {self.qu:.1f} kPa",
-            f"Punzonamiento: Vu = {p['Vu']:.1f} kN, phiVc = {p['phiVc']:.1f} kN ({p['relacion']:.2f})",
+            f"Punzonamiento: Vu = {p['Vu']:.1f} kN, phiVc = {p['phiVc']:.1f} kN ({p['relacion']:.2f})"
+            + (f"; con transferencia de momento (C.11.11.7): vu = {p['vu']:.0f} kPa <= phi vn = "
+               f"{p['phi_vn']:.0f} kPa (gamma_v = {p['gamma_vx']:.2f} / {p['gamma_vy']:.2f})" if "vu" in p else ""),
             f"Cortante x: Vu = {self.cortante_x['Vu']:.1f} kN, phiVc = {self.cortante_x['phiVc']:.1f} kN",
             f"Cortante y: Vu = {self.cortante_y['Vu']:.1f} kN, phiVc = {self.cortante_y['phiVc']:.1f} kN",
             f"Flexión x: Mu = {self.flexion_x['Mu']:.1f} kN·m, As = {self.flexion_x['As']:.0f} mm2",
@@ -179,9 +181,9 @@ def _presion_ultima(cargas: Cargas, B: float, L: float):
     return mejor
 
 
-def _planos_ultimos(cargas: Cargas, B: float, L: float) -> list[tuple[float, tuple]]:
-    """(Pu, plano de presiones) de cada combinación mayorada, sin tracción en el suelo."""
-    return [(Pu, plano_presiones(Pu, Mux, Muy, B, L))
+def _planos_ultimos(cargas: Cargas, B: float, L: float) -> list[tuple]:
+    """(Pu, Mux, Muy, plano de presiones) de cada combinación mayorada, sin tracción en el suelo."""
+    return [(Pu, Mux, Muy, plano_presiones(Pu, Mux, Muy, B, L))
             for Pu, Mux, Muy in cargas.combinaciones_ultimas().values()]
 
 
@@ -210,7 +212,7 @@ def _solicitaciones(planos, B, L, c1, c2, d) -> dict:
     b1, b2 = c1 + d, c2 + d
     xs, ys = c1 / 2 + d, c2 / 2 + d  # secciones de cortante a d de la cara
     s = {"pz": 0.0, "vx": 0.0, "vy": 0.0, "mx": 0.0, "my": 0.0}
-    for Pu, p in planos:
+    for Pu, *_, p in planos:
         s["pz"] = max(s["pz"], Pu - _integrar(p, -b1 / 2, b1 / 2, -b2 / 2, b2 / 2))
         s["vx"] = max(s["vx"], _integrar(p, xs, B / 2, -L / 2, L / 2), _integrar(p, -B / 2, -xs, -L / 2, L / 2))
         s["vy"] = max(s["vy"], _integrar(p, -B / 2, B / 2, ys, L / 2), _integrar(p, -B / 2, B / 2, -L / 2, -ys))
@@ -232,6 +234,15 @@ def _chequear(h, db, B, L, col, mat, op, planos):
     def equivalente(valor, base):
         return valor / base if base > 0 else 0.0
     pz = concreto.punzonamiento(equivalente(s["pz"], B * L - b1 * b2), B, L, col.c1, col.c2, d, mat.fc, mat.lam)
+    if any(Mux or Muy for _, Mux, Muy, _ in planos):
+        # C.11.11.7: el momento de la columna se transfiere en parte por excentricidad del
+        # cortante; se toma el momento completo de la columna (conservador) en cada combinación.
+        esfuerzos = [concreto.esfuerzo_punzonamiento(Pu - _integrar(p, -b1 / 2, b1 / 2, -b2 / 2, b2 / 2),
+                                                     Mux, Muy, col.c1, col.c2, d)
+                     for Pu, Mux, Muy, p in planos]
+        mayor = max(esfuerzos, key=lambda e: e["vu"])
+        phi_vn = pz["phiVc"] / (pz["b0"] * d)  # Ec. C.11-38
+        pz.update(mayor, phi_vn=phi_vn, relacion=mayor["vu"] / phi_vn, cumple=mayor["vu"] <= phi_vn)
     vx = concreto.cortante_una_direccion(equivalente(s["vx"], L * ((B - col.c1) / 2 - d)), B, L, col.c1, d,
                                          mat.fc, mat.lam)
     vy = concreto.cortante_una_direccion(equivalente(s["vy"], B * ((L - col.c2) / 2 - d)), L, B, col.c2, d,
@@ -306,8 +317,8 @@ def disenar_zapata(
         avisos.append("Se agrandó la zapata para que el refuerzo alcance a anclarse (C.12.2.2 y C.12.5.2).")
     if Mx or My:
         avisos.append("Con momentos, el cortante y la flexión se calcularon con la distribución real de presiones "
-                      "(trapezoidal, o triangular si hay contacto parcial); no se incluye la transferencia de "
-                      "momento por excentricidad del cortante en el punzonamiento (C.11.11.7).")
+                      "(trapezoidal, o triangular si hay contacto parcial). En el punzonamiento se sumó el esfuerzo "
+                      "por la transferencia del momento de la columna por excentricidad del cortante (C.11.11.7).")
     if planta["contacto"] < 1:
         avisos.append(f"La resultante de servicio sale del núcleo central: solo el {100 * planta['contacto']:.0f} % "
                       "de la base queda en contacto con el suelo (q_max sin tracción en el suelo).")

@@ -180,4 +180,4 @@ if f.activo in ("resultados", "memoria"):
                        "de laboratorio, no para reemplazarlos.")
         else:
             encabezado("Memoria de cálculo", "spt")
-            st.code(sondeo.resumen(), language=None)
+            f.memoria(sondeo.resumen(), "Memoria de cálculo del ensayo SPT")

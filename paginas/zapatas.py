@@ -336,4 +336,4 @@ if f.activo in RESULTADOS:
 
         else:
             encabezado("Memoria de cálculo", "zapatas")
-            st.code(r.resumen(), language=None)
+            f.memoria(r.resumen(), "Memoria de cálculo de la zapata")

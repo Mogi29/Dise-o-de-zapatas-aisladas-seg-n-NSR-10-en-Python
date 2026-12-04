@@ -27,3 +27,18 @@ def test_pagina_abre_todos_los_cuadros(pagina):
         at = botones[0].click().run()
         problemas += [f"{clave}: {e.value}" for e in list(at.exception) + list(at.error)]
     assert not problemas, problemas
+
+
+def test_memoria_en_word():
+    docx = pytest.importorskip("docx")
+    import io
+
+    from flujo_app import memoria_docx
+    proyecto = {"proyecto_nombre": "Bodega", "proyecto_autor": "Ing. Pérez", "proyecto_descripcion": ""}
+    datos = memoria_docx("Memoria de prueba", proyecto, "linea 1\n  z =  1.00  S = 2.0 mm")
+    doc = docx.Document(io.BytesIO(datos))
+    assert doc.core_properties.author == "Ing. Pérez"
+    assert doc.core_properties.comments == ""
+    texto = "\n".join(p.text for p in doc.paragraphs)
+    assert "Proyecto: Bodega" in texto and "z =  1.00  S = 2.0 mm" in texto
+    assert doc.sections[0].page_width > doc.sections[0].page_height  # hoja horizontal

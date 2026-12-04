@@ -239,4 +239,4 @@ if f.activo in ("clasificacion", "parametros", "licuacion", "memoria"):
                        "Ksigma iguales a los del método con el SPT.")
         else:
             encabezado("Memoria de cálculo", "cpt")
-            st.code(sondeo.resumen(), language=None)
+            f.memoria(sondeo.resumen(), "Memoria de cálculo del ensayo CPT")

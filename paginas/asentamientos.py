@@ -261,4 +261,4 @@ if f.activo in ("esfuerzos", "asentamiento", "tiempo", "memoria"):
 
         else:
             encabezado("Memoria de cálculo", "asentamientos")
-            st.code("\n".join(lineas_memoria()), language=None)
+            f.memoria("\n".join(lineas_memoria()), "Memoria de cálculo de asentamientos")

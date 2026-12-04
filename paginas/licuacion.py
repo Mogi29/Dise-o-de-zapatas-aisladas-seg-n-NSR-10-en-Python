@@ -202,4 +202,4 @@ if f.activo in ("resultados", "memoria"):
                 st.warning(a)
         else:
             encabezado("Memoria de cálculo", "licuacion")
-            st.code(r.resumen(), language=None)
+            f.memoria(r.resumen(), "Memoria de cálculo de licuación")

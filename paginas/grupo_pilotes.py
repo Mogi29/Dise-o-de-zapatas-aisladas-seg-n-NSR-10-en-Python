@@ -663,4 +663,4 @@ if f.activo in RESULTADOS:
 
         else:
             encabezado("Memoria de cálculo", "grupos_pilotes")
-            st.code("\n\n".join(lineas_memoria(c, calcular_asentamiento(c))), language=None)
+            f.memoria("\n\n".join(lineas_memoria(c, calcular_asentamiento(c))), "Memoria de cálculo del grupo de pilotes")

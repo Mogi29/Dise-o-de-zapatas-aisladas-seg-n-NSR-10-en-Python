@@ -435,4 +435,4 @@ if f.activo in RESULTADOS:
                                                           MaterialesMuro(fc=dd.fc, fy=dd.fy)).resumen())
                 except ValueError as e:
                     memorias.append(f"Diseño estructural: {e}")
-            st.code("\n\n".join(memorias), language=None)
+            f.memoria("\n\n".join(memorias), f"Memoria de cálculo del muro, etapa {f.etapa + 1}")

@@ -431,4 +431,4 @@ if f.activo in ("capacidad", "asentamiento", "lateral", "memoria"):
             _, _, _, a = calcular_asentamiento(d, perfil, pilote, r)
             lat = calcular_lateral(d, pilote)
             memorias = [r.resumen(), a.resumen()] + ([lat.resumen()] if lat else [])
-            st.code("\n\n".join(memorias), language=None)
+            f.memoria("\n\n".join(memorias), "Memoria de cálculo del pilote")

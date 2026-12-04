@@ -26,7 +26,9 @@ Uso en una página:
 from __future__ import annotations
 
 import copy
+import io
 from dataclasses import dataclass, field
+from datetime import date
 from types import SimpleNamespace
 from typing import Callable
 
@@ -200,6 +202,24 @@ class Flujo:
         self.widget(st.text_input, "proyecto_autor", "Autor")
         self.widget(st.text_area, "proyecto_descripcion", "Descripción", height=100)
 
+    def memoria(self, texto: str, titulo: str):
+        """Cuadro Memoria de cálculo: el texto en pantalla y los botones para
+        descargarlo en texto plano y en Word, con los datos del cuadro Proyecto."""
+        st.code(texto, language=None)
+        c = self.comun
+        nombre = f"memoria_{self.pagina}"
+        with st.container(horizontal=True):
+            st.download_button("Descargar .txt", "\n".join(_cabecera(titulo, c) + ["", texto]), f"{nombre}.txt",
+                               "text/plain", icon=":material/download:", key=f"{self.pagina}_memoria_txt")
+            try:
+                datos = memoria_docx(titulo, c, texto)
+            except ImportError:
+                st.caption("Para descargar en Word instale python-docx (pip install python-docx).")
+            else:
+                st.download_button("Descargar Word", datos, f"{nombre}.docx",
+                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                   icon=":material/description:", key=f"{self.pagina}_memoria_docx")
+
     def cuadro_configuracion(self, opciones: list[Opcion], texto: str = ""):
         """Cuadro Configuración: la lista de opciones con su valor actual y el
         botón Editar, que abre la ventana de configuración."""
@@ -253,3 +273,49 @@ def dialogo_configuracion(flujo: Flujo, opciones: list[Opcion]):
             cerrar(True)
         if st.button("Cancelar", icon=":material/close:"):
             cerrar(False)
+
+
+def _cabecera(titulo: str, proyecto: dict) -> list[str]:
+    """Líneas de encabezado de la memoria: título, datos del proyecto y fecha."""
+    lineas = [titulo.upper()]
+    for etiqueta, clave in (("Proyecto", "proyecto_nombre"), ("Autor", "proyecto_autor"),
+                            ("Descripción", "proyecto_descripcion")):
+        if proyecto.get(clave):
+            lineas.append(f"{etiqueta}: {proyecto[clave]}")
+    lineas.append(f"Fecha: {date.today():%Y-%m-%d}. Calculado con geotecnia-nsr10.")
+    return lineas
+
+
+def memoria_docx(titulo: str, proyecto: dict, texto: str) -> bytes:
+    """Memoria de cálculo en Word (.docx): hoja horizontal, encabezado con los
+    datos del proyecto y el texto de la memoria en letra de ancho fijo, para
+    que las tablas queden alineadas. El autor del archivo es el del proyecto."""
+    from docx import Document
+    from docx.enum.section import WD_ORIENT
+    from docx.shared import Inches, Pt
+
+    doc = Document()
+    seccion = doc.sections[0]
+    seccion.orientation = WD_ORIENT.LANDSCAPE
+    seccion.page_width, seccion.page_height = Inches(11), Inches(8.5)
+    for lado in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
+        setattr(seccion, lado, Inches(0.6))
+    cabecera = _cabecera(titulo, proyecto)
+    doc.add_heading(cabecera[0].capitalize(), level=1)
+    for linea in cabecera[1:]:
+        doc.add_paragraph(linea)
+    parrafo = doc.add_paragraph()
+    lineas = texto.splitlines()
+    for i, linea in enumerate(lineas):
+        run = parrafo.add_run(linea)
+        run.font.name = "Consolas"
+        run.font.size = Pt(8)
+        if i < len(lineas) - 1:
+            run.add_break()
+    props = doc.core_properties
+    props.title = titulo
+    props.author = props.last_modified_by = proyecto.get("proyecto_autor", "")
+    props.comments = ""
+    salida = io.BytesIO()
+    doc.save(salida)
+    return salida.getvalue()

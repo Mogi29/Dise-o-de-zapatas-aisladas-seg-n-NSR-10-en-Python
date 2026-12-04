@@ -362,6 +362,8 @@ Todos los módulos usan el mismo marco de trabajo: a la derecha, el panel de **c
 - **Ensayo CPT:** registro de qc, fs y u2; perfiles de qt, Fr e Ic; tabla de clasificación por zonas SBTn y de parámetros (φ', Dr, E', su, OCR); licuación con Robertson y Wride.
 - **Licuación:** registro de golpes con el contenido de finos, sismo (amax y Mw), tabla con CSR, CRR y FS por ensayo y gráfica del FS con la profundidad.
 
+**Memoria de cálculo:** cada módulo con memoria (zapatas, pilotes, grupos, asentamientos, muros, licuación, SPT y CPT) la muestra en pantalla y la descarga en texto o en Word (hoja horizontal, con el nombre, el autor y la descripción del cuadro Proyecto).
+
 **Ayuda en tres niveles:** el signo ? junto a cada dato explica qué es, en qué unidades va y qué valor es típico; el botón ? de cada cuadro abre una ventana con la teoría (ecuaciones, hipótesis y numerales de la NSR-10); y la página **Ayuda y teoría** reúne todos los temas en un árbol con buscador. Los textos están en `ayuda/`, un archivo Markdown por tema, para corregirlos sin tocar el código.
 
 ## Validación

@@ -35,7 +35,7 @@ texto del reglamento.
 |---|---|
 | C.7.6.3 | Separación libre entre barras longitudinales de elementos a compresión: 1.5 $d_b$ y 40 mm |
 | C.7.7.1 | Recubrimientos: 75 mm contra el suelo; 50 mm (No. 6 y mayores) o 40 mm (No. 5 y menores) expuesto al suelo |
-| C.7.12.2.1 y C.10.5.4 | Cuantía mínima 0.0018 en losas y zapatas (fy = 420 MPa) y separación máxima |
+| C.7.12.2.1 y C.10.5.4 | Cuantía mínima en losas y zapatas: 0.0020 (Grado 280 o 350), 0.0018 (Grado 420), 0.0018·420/fy ≥ 0.0014 (fy > 420), y separación máxima |
 | C.8.5.1 y C.8.5.2 | Módulo de elasticidad: concreto $E_c = 4700\sqrt{f'_c}$ MPa; acero 200 000 MPa |
 | C.9.3.2.1 y C.9.3.2.3 | $\phi$ = 0.90 en flexión controlada por tracción; 0.75 en cortante |
 | C.10.2 | Bloque de esfuerzos de Whitney y $\beta_1$ |

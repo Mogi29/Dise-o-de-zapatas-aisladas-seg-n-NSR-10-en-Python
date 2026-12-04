@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 206 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
+pytest -v                      # 210 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -120,7 +120,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 1. Dimensiona B × L con cargas de servicio (D + L), en pasos de 5 cm. Con `suelo` o `perfil` recalcula la capacidad en cada iteración. Exige q_max ≤ q_ef y q_min ≥ 0; con `Opciones(contacto_min=f)` acepta el contacto parcial si el área en contacto es al menos f (q_max sin tracción con `presiones_suelo`).
 2. Calcula la presión última con 1.4D y 1.2D + 1.6L (B.2.4) y toma la mayor.
 3. Busca la h mínima (desde 0.30 m, en pasos de 5 cm) que cumple d ≥ 15 cm, punzonamiento (C.11.11.2.1), cortante en una dirección (C.11.2.1.1) y flexión controlada por tracción. Si la barra elegida es mayor que la supuesta (#5), recalcula d.
-4. Selecciona barras: As ≥ As_req y As_min = 0.0018·b·h, s ≤ min(3h, 45 cm), con separación práctica mínima de 10 cm.
+4. Selecciona barras: As ≥ As_req y As_min = ρmin·b·h (C.7.12.2.1: 0.0018 con fy = 420), s ≤ min(3h, 45 cm), con separación práctica mínima de 10 cm.
 5. Si la zapata es rectangular, reparte el acero de la luz corta en banda central con fracción 2/(β+1) (C.15.4.4.2).
 6. Despiece: anclaje recto si ld cabe desde la cara de la columna; si no, gancho a 90° (ldh, extensión 12db); si tampoco cabe, se agranda 5 cm el lado de esas barras y se repite el diseño estructural (con aviso); solo queda "insuficiente" si la zapata llega a 10 m. Calcula longitudes, pesos, kg de acero, m³ de concreto y cuantía.
 7. Solo con `perfil`: asentamiento inmediato (Schmertmann, si hay `E` en la zona de influencia) y por consolidación (si hay estratos con `Cc`), con q = P/(B·L) + γ_prom·Df. Si falta `E` o el perfil es corto, aviso en lugar de error. Se verifica contra `Opciones(asentamiento_max=...)` [m] si se da. No redimensiona B por asentamiento.
@@ -196,7 +196,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 | Dado de 2 × 2, D = 0.5, s = 1.5, PD = 1200, PL = 600, f'c = 28 | B = L = 2.50 m, h = 0.65 m (con 0.60 falla el punzonamiento), Mu = 600 kN·m |
 | Pilote vaciado en sitio, D = 0.5, L = 15, DMO | 5 #5 (995 mm²) en los 7.50 m superiores; estribos #3 cada 75 mm en 1.20 m |
 
-**Validación con libros:** Das ya está en `../libros`. Los muros se validaron con sus ejemplos 8.1 y 8.2, los pilotes con los ejemplos 11.1 a 11.5, 11.7, 11.10 y 11.11 y los grupos con los ejemplos 11.18 a 11.20 (capítulos 8 y 11 de la edición SI). Dos errores del libro, documentados en `tests/test_pilotes.py`: en el 11.1(b) escribe σ'o = 139.96 kPa, pero su propia fórmula da 157.49 kPa, y por eso su Qp es 1559 kN en vez de 1738 kN; en el 11.10 calcula se1 = 3.53 mm pero suma 3.35 mm, y su total es 19.69 mm en vez de 19.82 mm. En los grupos (documentado en `tests/test_grupo_pilotes.py`): en el 11.18 toma α = 0.51 aunque su tabla interpolada da 0.525, por eso su suma es 14 011 kN y no 14 297 kN, y lee Nc* = 8.75 donde la figura digitalizada da 8.73; el 11.19 arrastra el se = 19.69 mm del 11.10. Falta validar la zapata y la capacidad portante con un ejemplo resuelto del libro.
+**Validación con libros:** Das ya está en `../libros`. Los muros se validaron con sus ejemplos 8.1 y 8.2, los pilotes con los ejemplos 11.1 a 11.5, 11.7, 11.10 y 11.11 y los grupos con los ejemplos 11.18 a 11.20 (capítulos 8 y 11 de la edición SI). Dos errores del libro, documentados en `tests/test_pilotes.py`: en el 11.1(b) escribe σ'o = 139.96 kPa, pero su propia fórmula da 157.49 kPa, y por eso su Qp es 1559 kN en vez de 1738 kN; en el 11.10 calcula se1 = 3.53 mm pero suma 3.35 mm, y su total es 19.69 mm en vez de 19.82 mm. En los grupos (documentado en `tests/test_grupo_pilotes.py`): en el 11.18 toma α = 0.51 aunque su tabla interpolada da 0.525, por eso su suma es 14 011 kN y no 14 297 kN, y lee Nc* = 8.75 donde la figura digitalizada da 8.73; el 11.19 arrastra el se = 19.69 mm del 11.10. La zapata se validó con el ejemplo 3.3 (edición SI) y los apéndices A.5 y A.6 de la edición de 2016 (`tests/test_zapata_das.py`). Errores del libro: en el 3.3 escribe Fqd = 1 + 1.05/B, que sale de Df = 4 pies (con Df = 1.22 m es 1 + 0.32/B, y B = 1.36 m en vez de 1.3 m); en el A.5 calcula el acero mínimo con b·d y redondea b0 a 4.65 m. Esa validación mostró que la cuantía mínima estaba mal para fy ≤ 420: ahora `concreto.cuantia_minima` aplica C.7.12.2.1 (0.0020 con Grado 280 o 350, 0.0018 con Grado 420 y 0.0018·420/fy ≥ 0.0014 con fy > 420), también en la repartición de los muros.
 
 ## Libros disponibles en `../libros`
 
@@ -243,20 +243,20 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 37. Zapatas: contacto parcial con excentricidad grande
 38. Zapatas: diseño estructural con la distribución real de presiones
 39. Zapatas: transferencia de momento en el punzonamiento (C.11.11.7)
+40. Zapata validada con Das (3.3, A.5 y A.6) y cuantía mínima de C.7.12.2.1
 
 ## Pendientes, en orden sugerido
 
-1. **Validar la zapata contra un ejercicio resuelto** de Das (ya está en `../libros`) o una zapata real del usuario. Agregarlo como prueba y como fila en la tabla de validación del README.
-2. **Muros:** longitudes de desarrollo, traslapos, despiece y cantidades (reusar `estructural/despiece.py`); llave de cortante; relleno con nivel freático; estabilidad general con un círculo que pase bajo el muro (usa `taludes/`).
-3. **Taludes:** sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon).
-4. **Memoria en PDF** (la descarga en .txt y Word ya está) y memoria en taludes y empujes, que no tienen.
-5. **Demo en Streamlit Community Cloud** (share.streamlit.io). El usuario conecta su cuenta.
-6. **Licuación:** la evaluación con el SPT ya está (Youd et al., 2001); faltan el asentamiento y el corrimiento lateral después de la licuación, Idriss y Boulanger como segundo método (la licuación con el CPT ya está). Los grupos de pilotes, el dado y el diseño estructural del pilote ya están; faltan en pilotes: curvas p-y no lineales, capacidad a tracción, punta cerca de un cambio de estrato (hoy solo da un aviso), flexocompresión del pilote con la carga lateral (C.15.11.4), dado con puntal-tensor (Apéndice C-A), punzonamiento combinado de pilotes cercanos y C.15.8.
-7. **CPT:** la clasificación y las correlaciones ya están; falta usarlo en la capacidad de pilotes (LCPC o Eslami-Fellenius).
-8. **Modo revisión** de zapatas: el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
-9. Capacidad portante en suelos estratificados (Meyerhof y Hanna); redimensionar B por asentamiento.
-10. Zapatas medianeras y esquineras: punzonamiento de borde con C.11.11.7 y presiones con la columna excéntrica.
-11. Cuadro de varias zapatas con exportación a Excel; unidades tonf y kgf/cm²; transferencia de fuerzas en la base de la columna (C.15.8); presión trapezoidal real en el diseño; zapatas medianeras y combinadas.
+1. **Muros:** longitudes de desarrollo, traslapos, despiece y cantidades (reusar `estructural/despiece.py`); llave de cortante; relleno con nivel freático; estabilidad general con un círculo que pase bajo el muro (usa `taludes/`).
+2. **Taludes:** sobrecargas, sismo pseudoestático (kh) y nivel freático inclinado. Luego probabilidad de falla con Monte Carlo (Phoon).
+3. **Memoria en PDF** (la descarga en .txt y Word ya está) y memoria en taludes y empujes, que no tienen.
+4. **Demo en Streamlit Community Cloud** (share.streamlit.io). El usuario conecta su cuenta.
+5. **Licuación:** la evaluación con el SPT ya está (Youd et al., 2001); faltan el asentamiento y el corrimiento lateral después de la licuación, Idriss y Boulanger como segundo método (la licuación con el CPT ya está). Los grupos de pilotes, el dado y el diseño estructural del pilote ya están; faltan en pilotes: curvas p-y no lineales, capacidad a tracción, punta cerca de un cambio de estrato (hoy solo da un aviso), flexocompresión del pilote con la carga lateral (C.15.11.4), dado con puntal-tensor (Apéndice C-A), punzonamiento combinado de pilotes cercanos y C.15.8.
+6. **CPT:** la clasificación y las correlaciones ya están; falta usarlo en la capacidad de pilotes (LCPC o Eslami-Fellenius).
+7. **Modo revisión** de zapatas: el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
+8. Capacidad portante en suelos estratificados (Meyerhof y Hanna); redimensionar B por asentamiento.
+9. Zapatas medianeras y esquineras: punzonamiento de borde con C.11.11.7 y presiones con la columna excéntrica.
+10. Cuadro de varias zapatas con exportación a Excel; unidades tonf y kgf/cm²; transferencia de fuerzas en la base de la columna (C.15.8); presión trapezoidal real en el diseño; zapatas medianeras y combinadas.
 
 ## Ruta de aprendizaje acordada
 

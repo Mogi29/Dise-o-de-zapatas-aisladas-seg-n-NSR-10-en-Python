@@ -51,7 +51,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
 | Cortante en una dirección | Sección crítica a *d* de la cara de la columna | NSR-10 C.11.2.1.1 |
 | Flexión | Bloque de Whitney, φ = 0.90, chequeo εt ≥ 0.005 | NSR-10 C.10.2, C.10.3, C.9.3.2 |
-| Refuerzo mínimo y separación | 0.0018·b·h, s ≤ min(3h, 45 cm) | NSR-10 C.7.12, C.10.5.4 |
+| Refuerzo mínimo y separación | 0.0020·b·h (fy ≤ 350), 0.0018·b·h (fy = 420), s ≤ min(3h, 45 cm) | NSR-10 C.7.12, C.10.5.4 |
 | Zapatas rectangulares | Fracción 2/(β+1) en la banda central | NSR-10 C.15.4.4.2 |
 | Peralte mínimo | d ≥ 15 cm | NSR-10 C.15.7 |
 | Anclaje del refuerzo | Barra recta si ld cabe desde la cara de la columna; si no, gancho a 90° (ldh, extensión 12db) | NSR-10 C.12.2.2, C.12.5.2, C.7.1.2, C.15.6 |
@@ -407,6 +407,9 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Muro de gravedad con Coulomb (θ = 15°, δ = 2φ/3) | Ka = 0.4023, ΣV = 360.8 kN/m, FS volcamiento 2.67, deslizamiento 1.37 sin pasivo y 2.84 con pasivo, e = 0.483 m | Das, ejemplo 8.2 |
 | Pantalla de 4 m, relleno horizontal φ = 30° | Mu = 1.6 × 64 kN·m/m, Vu = 1.6 × 48 kN/m | Cálculo manual |
 | Mononobe-Okabe en el trasdós virtual, φ = 30°, kh = 0.15 | KAE = 0.4329, incremento a 0.6H | Cálculo manual |
+| Zapata de 1.36 × 1.36 m, φ' = 34°, Df = 1.22 m, NF a 0.61 m, FS = 3 | q = 15.40 kPa, Fqd = 1.235, Qall = 667.2 kN (el libro escribe Fqd = 1 + 1.05/B, que sale de Df en pies, y redondea B a 1.3 m) | Das, ejemplo 3.3 (edición SI) |
+| Zapata cuadrada de 4 × 4 m, D = 1125, L = 675 kN, columna 0.5 m, h = 0.75 m | Vu = 661.3 y 2225.2 kN, φVc = 1534.2 y 3462 kN, Mu = 930.27 kN·m, As = 3800 mm²; As mínimo con b·h (el libro usa b·d) | Das, apéndice A.5 (edición de 2016) |
+| Zapata rectangular de 1.5 × 3 m, D = 290, L = 110 kN, columna 0.4 m | Vu = 163.13 y 455.66 kN, φVc = 318.3 y 1262.25 kN, Mu = 147.59 y 52.83 kN·m, banda central 2/3 | Das, apéndice A.6 (edición de 2016) |
 | Pilote de 0.45 × 0.45 m en arena φ = 35°, L = 15 m: punta de Meyerhof | Qp = 1014 kN (limitada por ql) | Das, ejemplo 11.1 |
 | El mismo pilote con Vesić (Es = 250 pa) | Ir = 56, Irr = 41.3, Qp = 1738 kN (el libro usa un σ'o que no sale de su fórmula y da 1559 kN) | Das, ejemplo 11.1 |
 | Tubo de 406 mm en arcilla, cu = 100 kPa en la punta | Qp = 116.5 kN (Meyerhof), 149.0 kN (Vesić, Irr = 300) | Das, ejemplo 11.2 |

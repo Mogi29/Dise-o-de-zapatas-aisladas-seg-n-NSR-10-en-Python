@@ -37,7 +37,7 @@ import math
 from dataclasses import dataclass, field
 
 from ..estructural.barras import BARRAS, barra_por_metro, separacion_maxima
-from ..estructural.concreto import MPA_A_KPA, PHI_CORTANTE, acero_flexion
+from ..estructural.concreto import MPA_A_KPA, PHI_CORTANTE, acero_flexion, cuantia_minima
 from .estabilidad import Relleno, SueloFundacion, coeficientes, fuerzas_muro, presiones_contacto, secciones_suelo
 from .geometria import MuroVoladizo
 
@@ -250,7 +250,7 @@ def disenar_muro_voladizo(muro: MuroVoladizo, relleno: Relleno, fundacion: Suelo
                       "las cargas encima): revise las proporciones.")
 
     # repartición en la base (dirección longitudinal), C.7.12.2.1
-    rho_t = max(0.0014, 0.0018 * 420 / mat.fy)
+    rho_t = cuantia_minima(mat.fy)
     As_r = rho_t * hb * 1e6
     reparticion = {"rho": rho_t, "As": As_r, **barra_por_metro(As_r, hb, barras=("#4", "#5", "#6"))}
 

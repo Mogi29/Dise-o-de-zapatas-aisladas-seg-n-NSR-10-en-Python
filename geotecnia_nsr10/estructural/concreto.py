@@ -140,6 +140,15 @@ def momento_cara(qu, lado, ancho, c) -> float:
     return qu * ancho * l ** 2 / 2
 
 
+def cuantia_minima(fy: float) -> float:
+    """Cuantía mínima de retracción y temperatura sobre el área bruta (C.7.12.2.1):
+    0.0020 con barras Grado 280 o 350, 0.0018 con Grado 420 y 0.0018 x 420 / fy
+    (no menos de 0.0014) con fy mayor que 420 MPa."""
+    if fy > 420:
+        return max(0.0014, 0.0018 * 420 / fy)
+    return 0.0018 if fy > 350 else 0.0020
+
+
 def acero_flexion(Mu, b, d, h, fc, fy) -> dict:
     """Área de acero requerida para Mu en una sección rectangular b x h.
 
@@ -152,7 +161,7 @@ def acero_flexion(Mu, b, d, h, fc, fy) -> dict:
         return {"cumple": False, "motivo": "La sección no resiste el momento: aumentar h"}
     rho = 0.85 * fc / fy * (1 - math.sqrt(disc))
     As_req = rho * b * d * 1e6
-    rho_min = max(0.0014, 0.0018 * 420 / fy)
+    rho_min = cuantia_minima(fy)
     As_min = rho_min * b * h * 1e6
     As = max(As_req, As_min)
 

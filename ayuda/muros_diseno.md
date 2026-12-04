@@ -42,12 +42,12 @@ tercio central.
   presión de contacto. Normalmente queda tracción en la cara superior. El
   cortante se toma en la cara de la pantalla, porque allí el apoyo no comprime
   el talón.
-- **Repartición** en la dirección longitudinal: cuantía 0.0018 (C.7.12.2.1).
+- **Repartición** en la dirección longitudinal: cuantía 0.0018 con fy = 420 MPa, 0.0020 con 280 o 350 (C.7.12.2.1).
 
 #### Resistencia
 
 - Flexión con el bloque de Whitney, $\phi = 0.90$ y deformación del acero de al
-  menos 0.005. Cuantía mínima 0.0018 b h (C.7.12.2.1 y C.10.5.4).
+  menos 0.005. Cuantía mínima 0.0018 b h con fy = 420 MPa (C.7.12.2.1 y C.10.5.4).
 - Cortante: $\phi V_c = 0.75 \times 0.17\sqrt{f'_c}\,b\,d$ (C.11.2.1.1).
 - Separación máxima: el menor de 3 veces el espesor y 450 mm.
 

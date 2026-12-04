@@ -68,7 +68,8 @@ Sección a d de la cara de la columna: $V_c = 0.17\,\lambda\sqrt{f'_c}\,b\,d$.
 Momento en la cara de la columna como voladizo con la presión última. El
 acero sale del bloque de Whitney con $\phi = 0.90$, verificando que la
 deformación del acero sea al menos 0.005 (sección controlada por tracción). La
-cuantía mínima es 0.0018 b h para fy = 420 MPa (C.7.12.2.1 y C.10.5.4) y la
+cuantía mínima sobre b h es 0.0020 con fy de 280 o 350 MPa, 0.0018 con fy = 420 MPa
+y 0.0018 × 420/fy (no menos de 0.0014) con fy mayor (C.7.12.2.1 y C.10.5.4), y la
 separación máxima es el menor de 3h y 450 mm.
 
 #### Banda central (C.15.4.4.2)

@@ -32,6 +32,12 @@ $$S = \frac{C_r H}{1 + e_0}\log\frac{\sigma'_p}{\sigma'_0} + \frac{C_c H}{1 + e_
 Cada estrato con Cc se divide en subcapas y el incremento se calcula bajo el
 centro de la zapata.
 
+**Zona de influencia.** En la configuración se puede limitar la profundidad
+que cuenta: la consolidación se suma solo hasta la primera subcapa donde
+$\Delta\sigma < f\,\sigma'_0$ (es usual f = 0.10 o 0.20). Más abajo el
+incremento es pequeño frente al esfuerzo inicial. Con f = 0 se integra todo
+el perfil.
+
 #### Tiempo de consolidación
 
 $t = T_v H_{dr}^2 / c_v$, con $T_v = (\pi/4)U^2$ para $U \le 0.6$ y

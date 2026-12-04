@@ -13,6 +13,11 @@ Bajo una zapata, cada estrato compresible (con Cc) por debajo de la base se
 divide en subcapas; en el centro de cada una se calcula sigma'_0 con el
 perfil y delta_sigma con Boussinesq bajo el centro de la zapata.
 
+Zona de influencia: si se da `limite_influencia` = f (por ejemplo 0.10 o
+0.20), solo cuentan las subcapas por encima de la primera profundidad donde
+delta_sigma < f sigma'_0; más abajo el incremento se considera despreciable
+frente al esfuerzo inicial. Sin límite se integra todo el perfil.
+
 Tiempo (Terzaghi, drenaje vertical): t = Tv * Hdr² / cv, con
     Tv = (pi/4) U²                         para U <= 0.6
     Tv = 1.781 - 0.933 log10(100 (1 - U))  para U > 0.6
@@ -49,14 +54,19 @@ def asentamiento_capa(H: float, Cc: float, e0: float, sigma0: float, dsigma: flo
 
 
 def asentamiento_consolidacion(perfil: PerfilSuelo, B: float, L: float, Df: float, q: float,
-                               espesor_subcapa: float = 0.5) -> dict:
+                               espesor_subcapa: float = 0.5,
+                               limite_influencia: Optional[float] = None) -> dict:
     """Consolidación primaria [m] bajo el centro de una zapata con presión bruta q.
 
     Usa la presión neta dq = q - sigma_v(Df). Devuelve Sc, dq y las filas
-    por subcapa (z, H, sigma0, dsigma, sigma_p, S).
+    por subcapa (z, H, sigma0, dsigma, sigma_p, S, influye) y z_influencia,
+    la profundidad donde termina la zona de influencia (None si no se limita
+    o si no se alcanza dentro del perfil).
     """
+    if limite_influencia is not None and not 0 < limite_influencia < 1:
+        raise ValueError("El límite de la zona de influencia debe estar entre 0 y 1")
     dq = q - perfil.esfuerzo_total(Df)
-    filas, total = [], 0.0
+    filas, total, z_inf = [], 0.0, None
     techo = 0.0
     for e in perfil.estratos:
         fondo = techo + e.espesor
@@ -69,12 +79,15 @@ def asentamiento_consolidacion(perfil: PerfilSuelo, B: float, L: float, Df: floa
                 s0 = perfil.esfuerzo_efectivo(zm)
                 ds = incremento_boussinesq(dq, B, L, zm - Df) if dq > 0 else 0.0
                 sp = e.ocr * s0
-                S = asentamiento_capa(H, e.Cc, e.e0, s0, ds, e.Cr, sp if e.ocr > 1 else None)
+                if z_inf is None and limite_influencia is not None and ds < limite_influencia * s0:
+                    z_inf = zm - H / 2
+                influye = z_inf is None
+                S = asentamiento_capa(H, e.Cc, e.e0, s0, ds, e.Cr, sp if e.ocr > 1 else None) if influye else 0.0
                 total += S
                 filas.append({"z": zm, "H": H, "estrato": e.nombre, "sigma0": s0,
-                              "dsigma": ds, "sigma_p": sp, "S": S})
+                              "dsigma": ds, "sigma_p": sp, "S": S, "influye": influye})
         techo = fondo
-    return {"Sc": total, "dq": dq, "filas": filas}
+    return {"Sc": total, "dq": dq, "filas": filas, "z_influencia": z_inf}
 
 
 def factor_tiempo(U: float) -> float:

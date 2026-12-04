@@ -42,6 +42,11 @@ CONFIGURACION = [
     Opcion("subcapa", "Espesor de las subcapas de consolidación [m]", st.number_input, {
         "min_value": 0.1, "max_value": 5.0, "step": 0.1,
         "help": "Cada estrato con Cc se divide en subcapas; el esfuerzo se calcula en el centro de cada una."}),
+    Opcion("lim_inf", "Límite de la zona de influencia (fracción de sigma'0)", st.number_input, {
+        "min_value": 0.0, "max_value": 0.5, "step": 0.05,
+        "help": "La consolidación solo cuenta hasta la primera profundidad donde el incremento de esfuerzo es "
+                "menor que esta fracción del esfuerzo efectivo inicial (es usual 0.10 o 0.20). Con 0 se integra "
+                "todo el perfil."}),
     Opcion("drenaje_doble", "Drenaje por ambas caras", st.checkbox, {
         "help": "Sí: Hdr = H/2 (arena arriba y abajo). No: Hdr = H (base impermeable o roca)."}),
     Opcion("s_max", "Asentamiento total admisible [mm]", st.number_input, {
@@ -51,7 +56,7 @@ CONFIGURACION = [
 ]
 
 f = Flujo("asentamientos", CUADROS, comun={
-    "t_fluencia": 0.1, "subcapa": 0.5, "drenaje_doble": True, "s_max": 50.0,
+    "t_fluencia": 0.1, "subcapa": 0.5, "lim_inf": 0.0, "drenaje_doble": True, "s_max": 50.0,
     "estratos": ESTRATOS_INICIALES, "hay_nf": True, "nf": 2.5,
     "B": 2.5, "L": 2.5, "Df": 1.5, "q": 150.0, "t_max": 10.0,
 })
@@ -115,7 +120,8 @@ try:
     except ValueError as e:
         avisos.append(f"Asentamiento inmediato no calculado: {e}.")
     if any(e.Cc is not None for e in perfil.estratos):
-        cons = asentamiento_consolidacion(perfil, B, L, d.Df, d.q, espesor_subcapa=d.subcapa)
+        cons = asentamiento_consolidacion(perfil, B, L, d.Df, d.q, espesor_subcapa=d.subcapa,
+                                          limite_influencia=d.lim_inf or None)
 except ValueError as e:
     error = str(e)
 
@@ -220,8 +226,12 @@ if f.activo in ("esfuerzos", "asentamiento", "tiempo", "memoria"):
                 st.markdown("**Consolidación por subcapas**")
                 mostrar_tabla([{"z [m]": x["z"], "Estrato": x["estrato"], "H [m]": x["H"],
                                 "sigma'0 [kPa]": x["sigma0"], "dsigma [kPa]": x["dsigma"],
-                                "sigma'p [kPa]": x["sigma_p"], "S [mm]": x["S"] * 1000} for x in cons["filas"]],
+                                "sigma'p [kPa]": x["sigma_p"], "S [mm]": x["S"] * 1000,
+                                "Cuenta": "sí" if x["influye"] else "no"} for x in cons["filas"]],
                               {"sigma'0 [kPa]": 1, "dsigma [kPa]": 1, "sigma'p [kPa]": 1, "S [mm]": 1})
+                if cons["z_influencia"] is not None:
+                    st.caption(f"La zona de influencia termina a z = {cons['z_influencia']:.2f} m, donde el "
+                               f"incremento de esfuerzo baja de {d.lim_inf:g} sigma'0.")
             else:
                 st.caption("No hay estratos con Cc: no se calcula la consolidación.")
             for a in avisos:

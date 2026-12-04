@@ -30,7 +30,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Licuación con el CPT | Qtn,cs = Kc Qtn con Kc(Ic); CRR7.5 de Robertson y Wride; mismos CSR, MSF y Kσ; sin evaluar Ic > 2.6 ni Qtn,cs ≥ 160 | Robertson y Wride (1998); Youd et al. (2001) |
 | Incremento de esfuerzo | Boussinesq integrado sobre el rectángulo (Newmark) en cualquier punto, y método 2:1 | Das, esfuerzos en una masa de suelo |
 | Asentamiento inmediato | Schmertmann (1978) con E por estrato, C1, C2 y diagrama Iz para L/B entre 1 y 10 | Das, asentamientos |
-| Consolidación primaria | Arcillas NC y OC (OCR) por subcapas, con Δσ de Boussinesq bajo el centro | Terzaghi; Das, consolidación |
+| Consolidación primaria | Arcillas NC y OC (OCR) por subcapas, con Δσ de Boussinesq bajo el centro; zona de influencia limitada opcionalmente a Δσ ≥ f σ'0 | Terzaghi; Das, consolidación |
 | Tiempo de consolidación | Tv(U) y U(Tv) (serie exacta); curva S(t) con cv y Hdr de cada estrato compresible (drenaje simple o doble) | Terzaghi |
 | Coeficientes de empuje | Reposo (Jaky, con OCR), Rankine (relleno horizontal e inclinado), Coulomb, Mononobe-Okabe | Das, presión lateral de tierras |
 | Diagrama de empuje | Rankine activo o pasivo sobre el perfil, con cohesión, nivel freático y sobrecarga; empuje total y brazo | Das, presión lateral de tierras |

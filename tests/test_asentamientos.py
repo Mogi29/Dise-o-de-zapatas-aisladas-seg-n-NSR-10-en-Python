@@ -136,6 +136,23 @@ def test_consolidacion_subcapas_y_ocr(perfil_arcilla):
     assert asentamiento_consolidacion(oc, 2, 2, 1, 150)["Sc"] < r["Sc"] / 3
 
 
+
+def test_zona_de_influencia(perfil_arcilla):
+    # Subcapa de 2 a 6 m (centro z = 4 m): delta = 23.62 < 0.5 * 52.38 = 26.19 -> no cuenta
+    r = asentamiento_consolidacion(perfil_arcilla, 2, 2, 1, 150, espesor_subcapa=4, limite_influencia=0.5)
+    assert r["Sc"] == 0 and r["z_influencia"] == pytest.approx(2.0) and not r["filas"][0]["influye"]
+    # con f = 0.4 (23.62 > 20.95) cuenta completa
+    r = asentamiento_consolidacion(perfil_arcilla, 2, 2, 1, 150, espesor_subcapa=4, limite_influencia=0.4)
+    assert r["Sc"] == pytest.approx(0.10209, abs=1e-5) and r["z_influencia"] is None
+    # en subcapas: solo cuentan las de arriba del primer delta < f sigma'_0, y el total baja
+    todo = asentamiento_consolidacion(perfil_arcilla, 2, 2, 1, 150)
+    r = asentamiento_consolidacion(perfil_arcilla, 2, 2, 1, 150, limite_influencia=0.5)
+    dentro = [x for x in todo["filas"] if x["dsigma"] >= 0.5 * x["sigma0"]]
+    assert r["Sc"] == pytest.approx(sum(x["S"] for x in dentro)) and r["Sc"] < todo["Sc"]
+    with pytest.raises(ValueError):
+        asentamiento_consolidacion(perfil_arcilla, 2, 2, 1, 150, limite_influencia=1.5)
+
+
 # ---------------------------------------------------------------- tiempo
 
 def test_factor_tiempo_y_grado():

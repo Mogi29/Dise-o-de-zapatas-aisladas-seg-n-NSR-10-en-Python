@@ -14,6 +14,7 @@ from matplotlib.patches import FancyArrowPatch, Polygon
 
 from ayuda_app import encabezado
 from flujo_app import Cuadro, Flujo, Opcion
+from geotecnia_nsr10.empujes import SobrecargaFranja
 from geotecnia_nsr10.muros import (LIMITES_NSR10, MaterialesMuro, MuroGravedad, MuroVoladizo, Relleno,
                                    SueloFundacion, disenar_muro_voladizo, verificar_muro)
 from geotecnia_nsr10.muros.estabilidad import plano_empuje
@@ -61,7 +62,7 @@ f = Flujo("muros", CUADROS, comun={
     "fc": 21.0, "fy": 420.0,
     "g1": 18.0, "phi1": 32.0, "alfa": 0.0, "delta": None, "imponer_ka": False, "ka": 0.33,
     "g2": 18.0, "phi2": 30.0, "c_2": 20.0, "D": 1.2, "k1": round(2 / 3, 3), "k2": round(2 / 3, 3),
-}, etapa={"q": 10.0, "sismo": True, "amax": 0.25, "relacion": 0.80, "kv": 0.0})
+}, etapa={"q": 10.0, "qf": 0.0, "af": 2.0, "bf": 1.0, "sismo": True, "amax": 0.25, "relacion": 0.80, "kv": 0.0})
 
 # ---------------------------------------------------------------------------
 # Cuadros de entrada
@@ -170,6 +171,16 @@ with f.cuadro:
         f.widget(st.number_input, "q", "Sobrecarga q [kPa]", min_value=0.0, max_value=100.0, step=1.0,
                  help="Carga uniforme sobre el relleno (tráfico, acopios). Su empuje siempre se cuenta; su peso "
                       "sobre el talón solo en la capacidad portante.")
+        st.markdown("**Sobrecarga en franja**")
+        c1, c2, c3 = st.columns(3)
+        f.widget(c1.number_input, "qf", "q de la franja [kPa]", min_value=0.0, max_value=500.0, step=5.0,
+                 help="Carga en una franja paralela al muro (zapata corrida, vía, acopio). Cero si no hay. Su "
+                      "empuje se calcula por elasticidad (Das, Ec. 7.33 a 7.39) y se suma al empuje activo.")
+        f.widget(c2.number_input, "af", "Ancho a' [m]", min_value=0.1, max_value=50.0, step=0.5,
+                 help="Ancho de la franja, perpendicular al muro.")
+        f.widget(c3.number_input, "bf", "Distancia b' [m]", min_value=0.0, max_value=50.0, step=0.5,
+                 help="Distancia del borde cercano de la franja al plano del empuje (el trasdós virtual en el "
+                      "voladizo, la cara trasera en el muro de gravedad).")
         f.nota_etapa("q")
 
     elif f.activo == "sismo":
@@ -205,13 +216,14 @@ def modelo(i: int | None = None):
     fundacion = SueloFundacion(d.g2, d.phi2, d.c_2, d.D, d.k1, d.k2)
     kh, kv = (d.amax * d.relacion, d.kv) if d.sismo else (0.0, 0.0)
     limites = {c: {k: getattr(d, f"lim_{c}_{k}") for k in LIMITES} for c in CONDICIONES}
-    return muro, relleno, fundacion, d.q, kh, kv, limites
+    franja = SobrecargaFranja(d.qf, d.af, d.bf) if d.qf > 0 else None
+    return muro, relleno, fundacion, d.q, kh, kv, limites, franja
 
 
 r = error = None
 try:
-    muro, relleno, fundacion, q, kh, kv, limites = modelo()
-    r = verificar_muro(muro, relleno, fundacion, q, kh, kv, limites)
+    muro, relleno, fundacion, q, kh, kv, limites, franja = modelo()
+    r = verificar_muro(muro, relleno, fundacion, q, kh, kv, limites, franja)
 except ValueError as e:
     error = str(e)
 condiciones = [c for c in CONDICIONES if r and r[c] is not None]
@@ -397,7 +409,8 @@ if f.activo in RESULTADOS:
             else:
                 dd = f.datos()
                 try:
-                    dm = disenar_muro_voladizo(muro, relleno, fundacion, q, kh, kv, MaterialesMuro(fc=dd.fc, fy=dd.fy))
+                    dm = disenar_muro_voladizo(muro, relleno, fundacion, q, kh, kv,
+                                               MaterialesMuro(fc=dd.fc, fy=dd.fy), franja)
                 except ValueError as e:
                     st.error(f"No se pudo diseñar el refuerzo: {e}")
                     st.stop()
@@ -432,7 +445,7 @@ if f.activo in RESULTADOS:
                 dd = f.datos()
                 try:
                     memorias.append(disenar_muro_voladizo(muro, relleno, fundacion, q, kh, kv,
-                                                          MaterialesMuro(fc=dd.fc, fy=dd.fy)).resumen())
+                                                          MaterialesMuro(fc=dd.fc, fy=dd.fy), franja).resumen())
                 except ValueError as e:
                     memorias.append(f"Diseño estructural: {e}")
             f.memoria("\n\n".join(memorias), f"Memoria de cálculo del muro, etapa {f.etapa + 1}")

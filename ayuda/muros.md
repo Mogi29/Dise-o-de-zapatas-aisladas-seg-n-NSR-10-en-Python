@@ -18,6 +18,18 @@ $P_a = \tfrac{1}{2}\gamma H'^2 K_a$ actúa a $H'/3$. Una sobrecarga q sobre el
 relleno agrega $K_a\,q\,H'\cos\theta\cos\alpha/\cos(\theta - \alpha)$ a $H'/2$.
 El coeficiente $K_a$ se puede imponer (por ejemplo, el del estudio de suelos).
 
+Una **sobrecarga en franja** de intensidad q, ancho $a'$ y a una distancia $b'$
+del plano del empuje produce, por elasticidad y duplicada para un suelo que
+cede (Das, Ec. 7.33):
+
+$$\sigma(z) = \frac{2q}{\pi}\left(\beta - \operatorname{sen}\beta\,\cos 2\alpha\right)$$
+
+donde $\beta$ es el ángulo con que se ve la franja desde la profundidad z y
+$\alpha$ el ángulo de su bisectriz con la vertical. La fuerza total y su
+posición salen de Jarquio (1981): es una fuerza horizontal que se suma al
+empuje activo, sin peso sobre el muro. En la pantalla del voladizo, $b'$ se
+mide desde su cara trasera (se suma la longitud del talón).
+
 #### Sismo seudoestático
 
 Incremento de Mononobe-Okabe $\Delta P_{AE} = \tfrac{1}{2}\gamma H'^2[(1 - k_v)K_{AE} - K_a]$

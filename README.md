@@ -35,7 +35,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Coeficientes de empuje | Reposo (Jaky, con OCR), Rankine (relleno horizontal e inclinado), Coulomb, Mononobe-Okabe | Das, presión lateral de tierras |
 | Diagrama de empuje | Rankine activo o pasivo sobre el perfil, con cohesión, nivel freático y sobrecarga; empuje total y brazo | Das, presión lateral de tierras |
 | Estabilidad de taludes | Dovelas con Fellenius y Bishop simplificado, arco exacto en la base, presión de poros; búsqueda del círculo crítico en malla refinada (círculos de pie, de cara y de base) | Das, estabilidad de taludes |
-| Muros: empuje | Rankine sobre el trasdós virtual (voladizo) o Coulomb sobre la cara trasera (gravedad), con relleno inclinado y sobrecarga; incremento sísmico de Mononobe-Okabe a 0.6H e inercia del muro | Das, muros de contención; NSR-10 H.6.8 y H.5.2.5 |
+| Muros: empuje | Rankine sobre el trasdós virtual (voladizo) o Coulomb sobre la cara trasera (gravedad), con relleno inclinado, sobrecarga uniforme y sobrecarga en franja (elasticidad, Jarquio); incremento sísmico de Mononobe-Okabe a 0.6H e inercia del muro | Das, muros de contención; NSR-10 H.6.8 y H.5.2.5 |
 | Muros: estabilidad | Volcamiento (MR/Mo y e/B), deslizamiento sin empuje pasivo, presiones de contacto (trapecio o triángulo) y capacidad portante con carga excéntrica e inclinada (B' = B − 2e) | NSR-10 Tabla H.6.9-1, H.6.7 y Tabla H.4.7-1 |
 | Muros en voladizo: diseño | Pantalla, puntera y talón a flexión y cortante con 1.2D + 1.6H + 1.6L y 0.9D + 1.0E + 1.6H; acero horizontal de la pantalla y de repartición de la base | NSR-10 B.2.4, C.14.1.2, C.14.3, C.7.12 |
 | Pilotes: punta | Meyerhof (Nq* con el límite ql) y Vesić (índice de rigidez reducido) en arena y en arcilla; correlaciones con el SPT (Meyerhof, Briaud) | Das, cap. 11 |
@@ -408,6 +408,8 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Muro de gravedad con Coulomb (θ = 15°, δ = 2φ/3) | Ka = 0.4023, ΣV = 360.8 kN/m, FS volcamiento 2.67, deslizamiento 1.37 sin pasivo y 2.84 con pasivo, e = 0.483 m | Das, ejemplo 8.2 |
 | Pantalla de 4 m, relleno horizontal φ = 30° | Mu = 1.6 × 64 kN·m/m, Vu = 1.6 × 48 kN/m | Cálculo manual |
 | Mononobe-Okabe en el trasdós virtual, φ = 30°, kh = 0.15 | KAE = 0.4329, incremento a 0.6H | Cálculo manual |
+| Sobrecarga en franja: a' = 2, b' = 1, q = 40 kPa, H = 6 m | P = 45.61 kN/m a 3.96 m de la base (el libro da 45.63 con los ángulos redondeados) | Das, ejemplos 7.8 y 7.9 |
+| Perfil de diseño desde el SPT | φ promedio en la arena y c = su de Stroud en la arcilla | Cálculo manual |
 | Zapata de 1.36 × 1.36 m, φ' = 34°, Df = 1.22 m, NF a 0.61 m, FS = 3 | q = 15.40 kPa, Fqd = 1.235, Qall = 667.2 kN (el libro escribe Fqd = 1 + 1.05/B, que sale de Df en pies, y redondea B a 1.3 m) | Das, ejemplo 3.3 (edición SI) |
 | Zapata cuadrada de 4 × 4 m, D = 1125, L = 675 kN, columna 0.5 m, h = 0.75 m | Vu = 661.3 y 2225.2 kN, φVc = 1534.2 y 3462 kN, Mu = 930.27 kN·m, As = 3800 mm²; As mínimo con b·h (el libro usa b·d) | Das, apéndice A.5 (edición de 2016) |
 | Zapata rectangular de 1.5 × 3 m, D = 290, L = 110 kN, columna 0.4 m | Vu = 163.13 y 455.66 kN, φVc = 318.3 y 1262.25 kN, Mu = 147.59 y 52.83 kN·m, banda central 2/3 | Das, apéndice A.6 (edición de 2016) |

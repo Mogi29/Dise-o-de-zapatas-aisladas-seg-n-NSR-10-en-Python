@@ -50,6 +50,7 @@ geotecnia_nsr10/
   empujes/
     coeficientes.py      K0 (Jaky, OCR), Rankine (relleno inclinado), Coulomb, Mononobe-Okabe
     presiones.py         diagrama de Rankine sobre el perfil (c sin tracción, NF, sobrecarga), empuje y brazo
+    franja.py            SobrecargaFranja: presión (Das Ec. 7.33) y fuerza con su posición (Jarquio), para muros
   taludes/
     circular.py          Talud, Circulo, dovelas, Fellenius, Bishop, buscar_circulo_critico
   muros/
@@ -179,6 +180,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 | Das 8.1, muro en voladizo, relleno a 10° (Ka = 0.3532 del libro) | ΣV = 470.71, ΣMR = 1130.02, ΣMo = 382.79; FS volcamiento 2.95, deslizamiento con pasivo 2.70; e = 0.411 m; q = 190.2 / 45.13 kPa; qu = 567.41 kPa, FS 2.98 |
 | Das 8.2, muro de gravedad, Coulomb θ = 15°, δ = 2φ/3 | Ka = 0.4023; ΣV = 360.77, ΣMR = 731.54, ΣMo = 274.45; FS volcamiento 2.67, deslizamiento 2.84 con pasivo y 1.37 sin pasivo; e = 0.483 m |
 | Mononobe-Okabe en el trasdós virtual, φ = 30°, kh = 0.15 | KAE = 0.4329 |
+| Das 7.8 y 7.9, franja a' = 2, b' = 1, q = 40, H = 6 | P = 45.61 kN/m (libro 45.63, ángulos redondeados) a 3.96 m de la base |
 | Das 11.1, pilote de 0.45 × 0.45 m, L = 15 m, arena φ = 35° | Meyerhof Qp = 1014 kN (limitada por ql); Vesić Ir = 56, Irr = 41.3, Qp = 1738 kN (el libro da 1559) |
 | Das 11.2, tubo de 406 mm en arcilla, cu = 100 kPa en la punta | Qp = 116.5 kN (Meyerhof), 149.0 kN (Vesić, Irr = 300) |
 | Das 11.3 y 11.4, SPT: N60 = 24 en la punta y 15 en el fuste | Qp = 893 / 575 kN; Qs = 556 / 911 kN (Meyerhof / Briaud) |
@@ -246,6 +248,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 39. Zapatas: transferencia de momento en el punzonamiento (C.11.11.7)
 40. Zapata validada con Das (3.3, A.5 y A.6) y cuantía mínima de C.7.12.2.1
 41. Perfil de diseño interpretado desde el SPT o el CPT
+42. Muros: sobrecarga en franja (Das 7.6, Jarquio)
 
 ## Pendientes, en orden sugerido
 

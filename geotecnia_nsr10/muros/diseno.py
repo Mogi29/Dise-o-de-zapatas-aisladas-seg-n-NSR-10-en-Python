@@ -36,6 +36,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from ..empujes import SobrecargaFranja
 from ..estructural.barras import BARRAS, barra_por_metro, separacion_maxima
 from ..estructural.concreto import MPA_A_KPA, PHI_CORTANTE, acero_flexion, cuantia_minima
 from .estabilidad import Relleno, SueloFundacion, coeficientes, fuerzas_muro, presiones_contacto, secciones_suelo
@@ -166,7 +167,8 @@ def _maximo(resultados: list[tuple[str, float, float]]):
 
 def disenar_muro_voladizo(muro: MuroVoladizo, relleno: Relleno, fundacion: SueloFundacion,
                           sobrecarga: float = 0.0, kh: float = 0.0, kv: float = 0.0,
-                          materiales: MaterialesMuro | None = None) -> DisenoMuro:
+                          materiales: MaterialesMuro | None = None,
+                          franja: SobrecargaFranja | None = None) -> DisenoMuro:
     mat = materiales or MaterialesMuro()
     combos = {n: f for n, f in COMBINACIONES.items() if f["E"] == 0 or kh > 0}
     B, hb, xt = muro.B, muro.espesor_base, muro.x_trasdos
@@ -178,7 +180,12 @@ def disenar_muro_voladizo(muro: MuroVoladizo, relleno: Relleno, fundacion: Suelo
     ca = math.cos(math.radians(relleno.alpha))
     P_H = 0.5 * g * k["Ka"] * Hp ** 2 * ca
     P_L = k["Ka"] * sobrecarga * Hp * ca
-    acciones = {"H": (P_H * Hp / 3, P_H), "L": (P_L * Hp / 2, P_L), "E": (0.0, 0.0)}
+    M_L = P_L * Hp / 2
+    if franja is not None and franja.q > 0:
+        # la franja vista desde la pantalla: b' se mide desde su cara trasera, no desde el trasdós virtual
+        Pf, yf = SobrecargaFranja(franja.q, franja.ancho, franja.distancia + B - xt).empuje(Hp)
+        P_L, M_L = P_L + Pf, M_L + Pf * yf
+    acciones = {"H": (P_H * Hp / 3, P_H), "L": (M_L, P_L), "E": (0.0, 0.0)}
     if k["KAE"] is not None:
         dP = 0.5 * g * Hp ** 2 * ((1 - kv) * k["KAE"] - k["Ka_MO"]) * ca
         pantalla = muro.secciones_concreto()[0]
@@ -205,7 +212,8 @@ def disenar_muro_voladizo(muro: MuroVoladizo, relleno: Relleno, fundacion: Suelo
     # ---------------- base: presión de contacto mayorada
     presiones, cargas_combo = {}, {}
     for nombre, f in combos.items():
-        fuerzas, _ = fuerzas_muro(muro, relleno, sobrecarga, kh if f["E"] else 0.0, kv if f["E"] else 0.0)
+        fuerzas, _ = fuerzas_muro(muro, relleno, sobrecarga, kh if f["E"] else 0.0, kv if f["E"] else 0.0,
+                                  franja)
         q, datos = _presion_mayorada(fuerzas, f, B)
         presiones[nombre] = datos
         cargas_combo[nombre] = (q, f, fuerzas)

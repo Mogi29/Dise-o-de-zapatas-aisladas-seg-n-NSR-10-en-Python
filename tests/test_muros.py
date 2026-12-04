@@ -222,3 +222,20 @@ def test_datos_invalidos():
         Relleno(18, 30, alpha=30)
     with pytest.raises(ValueError):
         MuroGravedad(altura_cuerpo=4, corona=0.5, talud_frontal=0, talud_trasero=1, puntera=0.5)
+
+
+def test_sobrecarga_en_franja():
+    # fuerza horizontal de Das (Ec. 7.34 y 7.37) sobre el trasdós virtual de 4.5 m; sin peso sobre el muro
+    from geotecnia_nsr10.empujes import SobrecargaFranja
+    muro, rel, fun = muro_simple(), Relleno(18, 30), SueloFundacion(18, 28, 10, D=1.2)
+    franja = SobrecargaFranja(20, ancho=2, distancia=1)
+    P, y = franja.empuje(4.5)
+    sin, con = analizar_muro(muro, rel, fun), analizar_muro(muro, rel, fun, franja=franja)
+    assert con.Fh == pytest.approx(sin.Fh + P)
+    assert con.Mo == pytest.approx(sin.Mo + P * y)
+    assert con.V == pytest.approx(sin.V)
+    # pantalla de 4 m: la franja queda a 1 + 2 (talón) = 3 m de su cara trasera
+    Pp, yp = SobrecargaFranja(20, 2, 3).empuje(4)
+    d = disenar_muro_voladizo(muro, rel, fun, franja=franja)
+    assert d.pantalla["Mu"] == pytest.approx(1.6 * (64 + Pp * yp))
+    assert d.pantalla["Vu"] == pytest.approx(1.6 * (48 + Pp))

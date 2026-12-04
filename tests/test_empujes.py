@@ -99,3 +99,26 @@ def test_empuje_dos_estratos():
     perfil = PerfilSuelo([Estrato(2, 18, phi=30), Estrato(8, 18, c=20)])
     assert empuje_rankine(perfil, 5)["P"] == pytest.approx(12 + 0.5 * 50 * (5 - 2 - 4 / 18), abs=0.01)
     assert math.isclose(presion_lateral(perfil, 2.0)["K"], 1.0)  # en la frontera manda la arcilla
+
+
+def test_sobrecarga_en_franja_das_7_8_y_7_9():
+    # Das, Principles of Foundation Engineering (SI), ejemplos 7.8 y 7.9: a' = 2, b' = 1, q = 40, H = 6
+    # P = 45.63 kN/m a z_barra = 3.96 m sobre la base. El libro redondea theta2 - theta1 a 17.11°;
+    # con los ángulos exactos P = 45.61 kN/m
+    from geotecnia_nsr10.empujes import SobrecargaFranja
+    f = SobrecargaFranja(40, ancho=2, distancia=1)
+    P, z = f.empuje(6)
+    assert P == pytest.approx(45.607, abs=0.001)
+    assert P == pytest.approx(45.63, abs=0.03)
+    assert z == pytest.approx(3.96, abs=0.01)
+    # integrando la Ec. 7.33 con el punto medio se obtiene lo mismo
+    n = 4000
+    zs = [(i + 0.5) * 6 / n for i in range(n)]
+    P_num = sum(f.presion(x) for x in zs) * 6 / n
+    assert P_num == pytest.approx(P, rel=1e-3)
+    assert 6 - sum(f.presion(x) * x for x in zs) * 6 / n / P_num == pytest.approx(z, abs=0.01)
+    # franja muy ancha pegada al muro: sigma = 2q/pi (pi/2) = q en toda la altura -> P = q H a H/2
+    P, z = SobrecargaFranja(10, ancho=1e5).empuje(4)
+    assert P == pytest.approx(40, rel=1e-3) and z == pytest.approx(2, abs=0.01)
+    with pytest.raises(ValueError):
+        SobrecargaFranja(10, ancho=0)

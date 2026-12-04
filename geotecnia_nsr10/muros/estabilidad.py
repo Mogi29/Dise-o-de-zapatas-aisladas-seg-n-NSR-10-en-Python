@@ -16,7 +16,10 @@ Empuje de tierras
   sobre la cara trasera ni sobre el talón.
 En los dos casos Pa = 1/2 gamma H'^2 Ka actúa a H'/3 sobre la cara inferior
 de la base. Una sobrecarga uniforme q sobre el relleno agrega
-Ka q H' cos(theta) cos(alpha) / cos(theta - alpha), aplicado a H'/2.
+Ka q H' cos(theta) cos(alpha) / cos(theta - alpha), aplicado a H'/2. Una
+sobrecarga en franja (empujes.SobrecargaFranja, a una distancia b' del plano
+del empuje) agrega una fuerza horizontal por elasticidad (Das, Ec. 7.33 a
+7.39), sin componente vertical ni peso sobre el muro.
 
 Sismo (coeficientes kh, kv): incremento de Mononobe-Okabe
 dPAE = 1/2 gamma H'^2 [(1 - kv) KAE - Ka], aplicado a 0.6 H' (Seed y
@@ -48,7 +51,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from ..empujes import ka_coulomb, ka_rankine, kae_mononobe_okabe, kp_rankine
+from ..empujes import SobrecargaFranja, ka_coulomb, ka_rankine, kae_mononobe_okabe, kp_rankine
 from ..superficiales.capacidad import capacidad_franja_inclinada
 from .geometria import MuroGravedad, MuroVoladizo, Seccion
 
@@ -166,7 +169,7 @@ def _fuerza(nombre, tipo, carga, V, H, x, y, solo_portante=False) -> dict:
 
 
 def fuerzas_muro(muro, relleno: Relleno, sobrecarga: float = 0.0, kh: float = 0.0,
-                 kv: float = 0.0) -> tuple[list[dict], dict]:
+                 kv: float = 0.0, franja: SobrecargaFranja | None = None) -> tuple[list[dict], dict]:
     """Fuerzas sobre el muro por metro: pesos (V hacia abajo) y empujes (H hacia
     la puntera), con su punto de aplicación (x, y) respecto a la punta de la
     puntera. Devuelve (fuerzas, datos del empuje)."""
@@ -202,13 +205,17 @@ def fuerzas_muro(muro, relleno: Relleno, sobrecarga: float = 0.0, kh: float = 0.
             ancho = muro.B - muro.x_trasdos
             fuerzas.append(_fuerza("Sobrecarga sobre el talón", "sobrecarga", "L", sobrecarga * ancho, 0.0,
                                    muro.x_trasdos + ancho / 2, None, solo_portante=True))
+    Pf = 0.0
+    if franja is not None and franja.q > 0:
+        Pf, y = franja.empuje(Hp)
+        fuerzas.append(_fuerza("Empuje por sobrecarga en franja", "sobrecarga", "L", 0.0, Pf, plano.x(y), y))
     dPAE = 0.0
     if k["KAE"] is not None:
         dPAE = 0.5 * g * Hp ** 2 * ((1 - kv) * k["KAE"] - k["Ka_MO"])
         y = 0.6 * Hp
         fuerzas.append(_fuerza("Incremento sísmico del empuje", "sismo", "E", dPAE * math.sin(a),
                                dPAE * math.cos(a), plano.x(y), y))
-    datos = {"plano": plano, **k, "Pa": Pa, "Pq": Pq, "dPAE": dPAE,
+    datos = {"plano": plano, **k, "Pa": Pa, "Pq": Pq, "Pf": Pf, "dPAE": dPAE,
              "Ph": Pa * math.cos(a), "Pv": Pa * math.sin(a)}
     return fuerzas, datos
 
@@ -298,11 +305,12 @@ class ResultadoMuro:
 
 
 def analizar_muro(muro, relleno: Relleno, fundacion: SueloFundacion, sobrecarga: float = 0.0,
-                  kh: float = 0.0, kv: float = 0.0, limites: dict | None = None) -> ResultadoMuro:
+                  kh: float = 0.0, kv: float = 0.0, limites: dict | None = None,
+                  franja: SobrecargaFranja | None = None) -> ResultadoMuro:
     """Estabilidad externa en una condición (estática si kh = 0, sísmica si kh > 0)."""
     condicion = "sismo" if kh > 0 else "estático"
     lim = (limites or LIMITES_NSR10)[condicion]
-    fuerzas, emp = fuerzas_muro(muro, relleno, sobrecarga, kh, kv)
+    fuerzas, emp = fuerzas_muro(muro, relleno, sobrecarga, kh, kv, franja)
     B = muro.B
 
     estab = [f for f in fuerzas if not f["solo_portante"]]
@@ -360,10 +368,11 @@ def analizar_muro(muro, relleno: Relleno, fundacion: SueloFundacion, sobrecarga:
 
 
 def verificar_muro(muro, relleno: Relleno, fundacion: SueloFundacion, sobrecarga: float = 0.0,
-                   kh: float = 0.0, kv: float = 0.0, limites: dict | None = None) -> dict:
+                   kh: float = 0.0, kv: float = 0.0, limites: dict | None = None,
+                   franja: SobrecargaFranja | None = None) -> dict:
     """Condición estática y, si kh > 0, condición sísmica seudoestática."""
-    r = {"estático": analizar_muro(muro, relleno, fundacion, sobrecarga, 0.0, 0.0, limites),
+    r = {"estático": analizar_muro(muro, relleno, fundacion, sobrecarga, 0.0, 0.0, limites, franja),
          "sismo": None}
     if kh > 0:
-        r["sismo"] = analizar_muro(muro, relleno, fundacion, sobrecarga, kh, kv, limites)
+        r["sismo"] = analizar_muro(muro, relleno, fundacion, sobrecarga, kh, kv, limites, franja)
     return r

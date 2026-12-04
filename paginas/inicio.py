@@ -41,8 +41,9 @@ MODULOS = [
     ("spt", "Ensayo SPT", "Ensayos de campo", "spt",
      "Corrección a N60 y (N1)60 y correlaciones de ángulo de fricción, densidad relativa, "
      "resistencia no drenada y módulo de elasticidad.", True),
-    ("cpt", "Ensayo CPT", "Ensayos de campo", None,
-     "Clasificación del suelo y parámetros a partir del ensayo de cono.", False),
+    ("cpt", "Ensayo CPT", "Ensayos de campo", "cpt",
+     "Normalización de Robertson, clasificación por el índice Ic y correlaciones de su, OCR, "
+     "phi, Dr y E a partir del ensayo de cono.", True),
     ("ayuda", "Ayuda y teoría", "Ayuda", "uso",
      "Teoría de cada módulo con sus ecuaciones, hipótesis y numerales de la NSR-10, con buscador.",
      True),

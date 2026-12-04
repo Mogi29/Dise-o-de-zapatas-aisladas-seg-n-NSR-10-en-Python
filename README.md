@@ -11,7 +11,7 @@ Módulos completos:
 - **Pilotes**: capacidad axial de un pilote individual por punta y fricción con los factores de seguridad de la NSR-10 (H.4.7), fricción negativa, asentamiento elástico y carga lateral.
 - **Grupos de pilotes**: capacidad del grupo (NSR-10 H.4.4.1: suma de los pilotes, bloque y eficiencia), reparto de la carga con el dado rígido, asentamiento del grupo y diseño estructural del dado y de los pilotes (C.15).
 - **Licuación**: factor de seguridad contra la licuación en cada ensayo SPT (Youd et al., 2001), con el tamizado de la NSR-10 (H.10.2.2.2).
-- **Empujes de tierras**, **estabilidad de taludes**, **ensayo SPT** y **asentamientos**, sobre un perfil de suelo con nivel freático.
+- **Empujes de tierras**, **estabilidad de taludes**, **ensayos SPT y CPT** y **asentamientos**, sobre un perfil de suelo con nivel freático.
 
 La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres niveles: el signo ? de cada dato, un botón ? en cada cuadro que abre la teoría y una página de ayuda con buscador.
 
@@ -23,6 +23,8 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Nivel freático en la capacidad | Sobrecarga q = σ'(Df) y γ efectivo promedio entre Df y Df + B, que reproduce los tres casos de Das | Das, cap. 3 |
 | SPT: correcciones | N60 por energía, perforación, muestreador y longitud de barras; (N1)60 con CN de Liao y Whitman (≤ 1.7) | Skempton (1986), Youd et al. (2001) |
 | SPT: correlaciones | φ (Hatanaka y Uchida), Dr (Skempton), su (Stroud), Es de arenas (Kulhawy y Mayne) | Ver `ensayos/spt.py` |
+| CPT: clasificación | qt corregida por u2; Qtn, Fr y Bq con el exponente n iterado; índice Ic y zonas SBTn | Robertson (1990, 2009); Robertson y Cabal |
+| CPT: correlaciones | su con Nkt, OCR con k = 0.33 (Ic ≥ 2.6); φ' de Kulhawy y Mayne, Dr y E' (Ic < 2.6) | Robertson y Cabal |
 | Licuación | CSR con rd de Liao y Whitman; (N1)60cs por finos; CRR7.5, MSF de Idriss y Kσ de Hynes y Olsen; FS = CRR7.5 MSF Kσ / CSR; sin evaluar los ensayos sobre el NF, en suelos cohesivos o con (N1)60cs ≥ 30 | Youd et al. (2001); NSR-10 H.7.4.5 y H.10.2.2.2 |
 | Incremento de esfuerzo | Boussinesq integrado sobre el rectángulo (Newmark) en cualquier punto, y método 2:1 | Das, esfuerzos en una masa de suelo |
 | Asentamiento inmediato | Schmertmann (1978) con E por estrato, C1, C2 y diagrama Iz para L/B entre 1 y 10 | Das, asentamientos |
@@ -164,6 +166,17 @@ from geotecnia_nsr10.ensayos import SondeoSPT
 sondeo = SondeoSPT(perfil, golpes=[(1.5, 10), (3.0, 15), (7.0, 12)], eficiencia=45)
 print(sondeo.resumen())
 sondeo.promedio("N60", 1.0, 4.0)   # N60 promedio entre 1 y 4 m
+```
+
+### Sondeo CPT
+
+Normaliza cada lectura, la clasifica por Ic y estima parámetros según el comportamiento (granular si Ic < 2.6, fino si no). qc, fs y u2 en kPa:
+
+```python
+from geotecnia_nsr10.ensayos import SondeoCPT
+
+cpt = SondeoCPT(perfil, lecturas=[(2.0, 450, 12, 120), (6.0, 9000, 70, 80)], a=0.8, Nkt=14)
+print(cpt.resumen())   # qt, Qtn, Fr, Ic, zona, phi, Dr, su y OCR por lectura
 ```
 
 ### Licuación
@@ -330,7 +343,7 @@ La carga del pilote más cargado (343 kN, con el peso del dado) es menor que la 
 streamlit run app.py
 ```
 
-La app está organizada por módulos, como una suite de programas de geotecnia: el menú lateral agrupa **Cimentaciones** (zapatas aisladas, pilotes y grupos de pilotes), **Estructuras de contención** (muros y empujes), **Estabilidad** (taludes y licuación), **Ensayos de campo** (SPT) y **Ayuda**. La página de inicio muestra los módulos como una cuadrícula de tarjetas con buscador.
+La app está organizada por módulos, como una suite de programas de geotecnia: el menú lateral agrupa **Cimentaciones** (zapatas aisladas, pilotes y grupos de pilotes), **Estructuras de contención** (muros y empujes), **Estabilidad** (taludes y licuación), **Ensayos de campo** (SPT y CPT) y **Ayuda**. La página de inicio muestra los módulos como una cuadrícula de tarjetas con buscador.
 
 Todos los módulos usan el mismo marco de trabajo: a la derecha, el panel de **cuadros** en el orden del flujo (proyecto, configuración, suelos, agua, geometría, cargas, métodos y luego los resultados y la memoria); arriba, el dibujo del modelo, siempre visible; abajo, el cuadro activo. La configuración (condición de diseño, método, límites) se edita en una ventana aparte. Empujes, taludes y muros admiten **etapas** (por ejemplo, nivel freático, sobrecarga o sismo distintos), que se agregan o quitan con + y − y se comparan en los resultados.
 
@@ -342,6 +355,7 @@ Todos los módulos usan el mismo marco de trabajo: a la derecha, el panel de **c
 - **Empujes de tierras:** diagrama de presiones de Rankine sobre el perfil (suelo y agua) y calculadora de coeficientes de Rankine, Coulomb y Mononobe-Okabe.
 - **Taludes:** círculo crítico con Bishop simplificado o Fellenius, FS de los dos métodos sobre el mismo círculo, y dibujo de estratos, nivel freático, dovelas y superficie de falla.
 - **Ensayo SPT:** correcciones del número de golpes, correlaciones (φ, Dr, su, E) y gráficas con la profundidad.
+- **Ensayo CPT:** registro de qc, fs y u2; perfiles de qt, Fr e Ic; tabla de clasificación por zonas SBTn y de parámetros (φ', Dr, E', su, OCR).
 - **Licuación:** registro de golpes con el contenido de finos, sismo (amax y Mw), tabla con CSR, CRR y FS por ensayo y gráfica del FS con la profundidad.
 
 **Ayuda en tres niveles:** el signo ? junto a cada dato explica qué es, en qué unidades va y qué valor es típico; el botón ? de cada cuadro abre una ventana con la teoría (ecuaciones, hipótesis y numerales de la NSR-10); y la página **Ayuda y teoría** reúne todos los temas en un árbol con buscador. Los textos están en `ayuda/`, un archivo Markdown por tema, para corregirlos sin tocar el código.
@@ -365,6 +379,8 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Arena φ = 30°, zapata 2×2, Df = 1 m, NF profundo / a 2 m / a 0.5 m | qu = 839.8 / 787.3 / 605.1 kPa | Casos III, II y I de Das, cálculo manual |
 | Arcilla c = 50 kPa bajo el NF, relleno de 1 m, zapata 2×2 | qu = 385.4 kPa | Cálculo manual |
 | SPT: N = 20, Er = 45 %, barras de 5 m, σ' = 50 kPa | N60 = 12.75, (N1)60 = 18.03, φ = 38.99° | Cálculo manual |
+| CPT: qt = 10.1 MPa, fs = 50 kPa, σv = σ'v = 100 kPa | Qtn = 100, Fr = 0.5 %, Ic = 1.734 (zona 6), φ' = 39.6°, Dr = 53 %, E' = 64.5 MPa | Cálculo manual |
+| CPTu: qc = 800, u2 = 300, a = 0.8, σv = 90, u0 = 49.05 kPa | qt = 860 kPa, su = 55.0 kPa, OCR = 6.2, Bq = 0.326 | Cálculo manual |
 | Licuación: z = 6 m, NF a 2 m, N = 12, FC = 15 %, amax = 0.25 g, Mw = 7.5 | CSR = 0.2364, (N1)60cs = 16.32, CRR7.5 = 0.1736, FS = 0.734 (1.059 con Mw = 6.5) | Cálculo manual |
 | Factor de influencia bajo la esquina, m = n = 1 / m = 2, n = 1 / m = n = 0.5 | 0.1752 / 0.1999 / 0.0840 | Tabla de Newmark |
 | Schmertmann: zapata 2×2, Df = 1, q = 200 kPa, E = 20 MPa | Se = 12.97 mm | Cálculo manual (área del diagrama Iz) |
@@ -412,6 +428,7 @@ geotecnia_nsr10/
     perfil.py            estratos, nivel freático, esfuerzos totales y efectivos
   ensayos/
     spt.py               correcciones del SPT y correlaciones
+    cpt.py               CPT: normalización, Ic, zonas SBTn y correlaciones (Robertson)
   licuacion/
     spt.py               potencial de licuación con el SPT (Youd et al., 2001)
   asentamientos/
@@ -495,7 +512,7 @@ Módulos geotécnicos planeados, en orden:
 - [ ] Capacidad portante en suelos estratificados (Meyerhof y Hanna)
 - [x] Perfil de suelo en la app
 - [x] Ensayos de campo: correcciones y correlaciones de SPT
-- [ ] Ensayos de campo: CPT (Robertson)
+- [x] Ensayos de campo: CPT (Robertson)
 - [x] Empujes de tierra (Rankine, Coulomb, Mononobe-Okabe)
 - [x] Estabilidad de taludes (Fellenius, Bishop simplificado, círculo crítico)
 - [x] Taludes en la app (círculo crítico dibujado)

@@ -30,6 +30,7 @@ MODULOS = {
     ],
     "Ensayos de campo": [
         st.Page("paginas/spt.py", title="Ensayo SPT", icon=":material/straighten:"),
+        st.Page("paginas/cpt.py", title="Ensayo CPT", icon=":material/arrow_downward:"),
     ],
     "Ayuda": [
         st.Page("paginas/ayuda.py", title="Ayuda y teoría", icon=":material/help:"),

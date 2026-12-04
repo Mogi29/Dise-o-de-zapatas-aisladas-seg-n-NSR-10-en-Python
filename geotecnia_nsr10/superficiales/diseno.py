@@ -24,7 +24,7 @@ from ..asentamientos import asentamiento_consolidacion, asentamiento_schmertmann
 from ..estructural import barras, concreto, despiece
 from ..suelo import PerfilSuelo
 from .capacidad import ParametrosSuelo, capacidad_portante, capacidad_portante_perfil
-from .dimensionamiento import dimensionar_planta, presiones
+from .dimensionamiento import dimensionar_planta, presiones_suelo
 
 
 @dataclass
@@ -72,6 +72,9 @@ class Opciones:
     h_inicial: float = 0.30
     barra_supuesta: str = "#5"
     asentamiento_max: Optional[float] = None  # [m]; si se da, se verifica con el perfil
+    # fracción mínima del área en contacto con cargas de servicio; None exige la
+    # resultante en el núcleo (q_min >= 0). Es un criterio del diseñador.
+    contacto_min: Optional[float] = None
 
 
 @dataclass
@@ -136,7 +139,9 @@ class ResultadoZapata:
                           + f"; total = {a['total']*1000:.1f} mm{limite}")
         lineas += [
             f"Servicio: q_max = {self.planta['q_max']:.1f} kPa <= q_ef = {self.planta['q_ef']:.1f} kPa; "
-            f"q_min = {self.planta['q_min']:.1f} kPa",
+            f"q_min = {self.planta['q_min']:.1f} kPa"
+            + (f"; contacto parcial en el {100 * self.planta['contacto']:.0f} % del área"
+               if self.planta.get("contacto", 1.0) < 1 else ""),
             f"Presión última ({self.combinacion}): qu = {self.qu:.1f} kPa",
             f"Punzonamiento: Vu = {p['Vu']:.1f} kN, phiVc = {p['phiVc']:.1f} kN ({p['relacion']:.2f})",
             f"Cortante x: Vu = {self.cortante_x['Vu']:.1f} kN, phiVc = {self.cortante_x['phiVc']:.1f} kN",
@@ -168,7 +173,7 @@ class ResultadoZapata:
 def _presion_ultima(cargas: Cargas, B: float, L: float):
     mejor = None
     for nombre, (Pu, Mux, Muy) in cargas.combinaciones_ultimas().items():
-        qmax, _ = presiones(Pu, Mux, Muy, B, L)
+        qmax, _, _ = presiones_suelo(Pu, Mux, Muy, B, L)  # sin tracción si la resultante sale del núcleo
         if mejor is None or qmax > mejor[1]:
             mejor = (nombre, qmax)
     return mejor
@@ -217,11 +222,13 @@ def disenar_zapata(
         gamma_prom=opciones.gamma_prom, Df=opciones.Df,
         relacion_LB=opciones.relacion_LB,
         B_min=max(0.80, columna.c1 + 0.30),
+        contacto_min=opciones.contacto_min,
     )
     B, L = planta["B"], planta["L"]
     if L < columna.c2 + 0.30:
         L = round(columna.c2 + 0.30, 2)
-        planta["L"] = L
+        q_max, q_min, contacto = presiones_suelo(P, Mx, My, B, L)
+        planta.update(L=L, q_max=q_max, q_min=q_min, contacto=contacto)
     # Si las barras de un lado no alcanzan a anclarse ni con gancho, se agranda
     # ese lado 5 cm y se repite el diseño estructural.
     crecio = False
@@ -237,8 +244,8 @@ def disenar_zapata(
             L = round(L + 0.05, 3)
     geo = calcular_capacidad(B, L) if q_adm is None else None
     if crecio:
-        q_max, q_min = presiones(P, Mx, My, B, L)
-        planta.update(B=B, L=L, q_max=q_max, q_min=q_min)
+        q_max, q_min, contacto = presiones_suelo(P, Mx, My, B, L)
+        planta.update(B=B, L=L, q_max=q_max, q_min=q_min, contacto=contacto)
         if geo:
             planta.update(q_adm=geo["q_adm"], q_ef=geo["q_adm"] - opciones.gamma_prom * opciones.Df)
 
@@ -247,6 +254,9 @@ def disenar_zapata(
         avisos.append("Se agrandó la zapata para que el refuerzo alcance a anclarse (C.12.2.2 y C.12.5.2).")
     if Mx or My:
         avisos.append("Con momentos se usó la presión última máxima como uniforme (conservador).")
+    if planta["contacto"] < 1:
+        avisos.append(f"La resultante de servicio sale del núcleo central: solo el {100 * planta['contacto']:.0f} % "
+                      "de la base queda en contacto con el suelo (q_max sin tracción en el suelo).")
     if e["banda"]:
         avisos.append("Zapata rectangular: distribuir el acero corto según C.15.4.4.2 (ver banda).")
     if any(not f["anclaje"]["cumple"] for f in e["filas"]):

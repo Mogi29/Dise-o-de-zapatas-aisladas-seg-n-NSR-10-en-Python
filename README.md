@@ -46,7 +46,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Grupos de pilotes: cargas y asentamiento | Reparto con el dado rígido; asentamiento elástico de Vesić, Meyerhof (SPT) o CPT; consolidación con la carga a 2L/3 repartida 2:1 | NSR-10 H.4.4.1, H.4.8.4 y H.4.9; Das, cap. 11 |
 | Dado sobre pilotes | Punzonamiento de la columna y del pilote más exigido (interior, de borde o de esquina), cortante con la fracción de cada reacción, flexión en la cara de la columna y anclaje del refuerzo del pilote | NSR-10 C.15.2.3, C.15.5.4, C.15.7, C.15.11.2 |
 | Pilote: diseño estructural | Esfuerzos axiales máximos, tracción por sismo, cuantía, longitud del refuerzo y estribos (vaciado en sitio o prefabricado) | NSR-10 C.15.11 y Tabla C.15.11-1 |
-| Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos | — |
+| Dimensionamiento en planta | Cargas de servicio, presión admisible efectiva `q_adm − γ·Df`, presiones trapezoidales con momentos; con excentricidad grande, contacto parcial sin tracción (exacto en una dirección, numérico en dos) si se acepta con `Opciones(contacto_min=...)` | — |
 | Combinaciones últimas | 1.4D y 1.2D + 1.6L | NSR-10 B.2.4 |
 | Punzonamiento | Mínimo de las tres ecuaciones, φ = 0.75; perímetro y αs según columna interna (40), de borde (30) o esquinera (20) | NSR-10 C.11.11.2.1 |
 | Cortante en una dirección | Sección crítica a *d* de la cara de la columna | NSR-10 C.11.2.1.1 |
@@ -387,6 +387,7 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | SPT: N = 20, Er = 45 %, barras de 5 m, σ' = 50 kPa | N60 = 12.75, (N1)60 = 18.03, φ = 38.99° | Cálculo manual |
 | CPT: qt = 10.1 MPa, fs = 50 kPa, σv = σ'v = 100 kPa | Qtn = 100, Fr = 0.5 %, Ic = 1.734 (zona 6), φ' = 39.6°, Dr = 53 %, E' = 64.5 MPa | Cálculo manual |
 | CPTu: qc = 800, u2 = 300, a = 0.8, σv = 90, u0 = 49.05 kPa | qt = 860 kPa, su = 55.0 kPa, OCR = 6.2, Bq = 0.326 | Cálculo manual |
+| Contacto parcial: P = 1000, B = L = 2, e = 0.5 / ex = ey = 0.6 | q_max = 666.7 kPa en el 75 % del área / 2343.75 kPa en el 32 % (pirámide en una esquina, q_max = 6P/(ab)); la solución numérica da lo mismo con error < 0.1 % | Cálculo a mano |
 | Licuación con el CPT | Kc(2.0) = 1.300; CRR7.5 = 0.173 con Qtn,cs = 100 y 0.0833 con 40; CSR = 0.2343 a 6 m con NF a 2 m y amax = 0.25 g | Cálculo manual |
 | Licuación: z = 6 m, NF a 2 m, N = 12, FC = 15 %, amax = 0.25 g, Mw = 7.5 | CSR = 0.2364, (N1)60cs = 16.32, CRR7.5 = 0.1736, FS = 0.734 (1.059 con Mw = 6.5) | Cálculo manual |
 | Factor de influencia bajo la esquina, m = n = 1 / m = 2, n = 1 / m = n = 0.5 | 0.1752 / 0.1999 / 0.0840 | Tabla de Newmark |
@@ -481,7 +482,7 @@ utilidades_app.py        tabla de estratos, colores y tablas de resultados comun
 
 - Zapata aislada rectangular, columna rectangular centrada, concreto de peso normal.
 - Carga sin inclinación en la capacidad portante. Con `ParametrosSuelo` se supone suelo homogéneo y nivel freático profundo; con `PerfilSuelo` se tienen en cuenta el nivel freático y el estrato de apoyo, pero si hay un cambio de estrato entre Df y Df + B solo se emite un aviso (no se aplica Meyerhof y Hanna).
-- Con momentos, la resultante debe quedar dentro del núcleo central (q_min ≥ 0). Para el diseño estructural se usa la presión última máxima como uniforme, lo que es conservador.
+- Con momentos, por defecto la resultante debe quedar dentro del núcleo central (q_min ≥ 0). Con `Opciones(contacto_min=0.75)` (Configuración en la app) se acepta el contacto parcial si queda en contacto al menos esa fracción del área; el porcentaje es un criterio del diseñador. Para el diseño estructural se usa la presión última máxima como uniforme, lo que es conservador.
 - `d` es el promedio de las dos capas de refuerzo.
 - El diseño completo es para columna centrada (interna). El punzonamiento para columnas de borde y esquineras ya está disponible en `concreto.punzonamiento(..., posicion=...)`, sin la transferencia de momento por excentricidad del cortante (C.11.11.7); se integrará con las zapatas medianeras.
 - Los asentamientos solo se calculan con `perfil=`: inmediato si los estratos de la zona de influencia tienen `E`, y por consolidación si hay estratos con `Cc`. Se usa la presión de servicio q = P/(B·L) + γ_prom·Df y se verifican contra `Opciones(asentamiento_max=...)` si se da. No hay asentamiento diferencial entre zapatas.
@@ -499,7 +500,7 @@ Esta herramienta es de apoyo académico y profesional. Los resultados deben ser 
 - [x] Despiece y cantidades de obra
 - [x] Punzonamiento para columnas de borde y esquineras
 - [ ] Modo revisión (verificar dimensiones dadas)
-- [ ] Presión con excentricidad grande (contacto parcial)
+- [x] Presión con excentricidad grande (contacto parcial)
 - [ ] Cuadro de varias zapatas de un proyecto
 - [ ] Unidades tonf y kgf/cm²
 - [ ] Aplastamiento en la base de la columna

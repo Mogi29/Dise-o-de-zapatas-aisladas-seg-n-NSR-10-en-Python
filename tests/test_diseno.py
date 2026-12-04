@@ -1,7 +1,7 @@
 import pytest
 
 from geotecnia_nsr10.superficiales import Cargas, Columna, Opciones, ParametrosSuelo, disenar_zapata
-from geotecnia_nsr10.superficiales.dimensionamiento import dimensionar_planta, presiones
+from geotecnia_nsr10.superficiales.dimensionamiento import dimensionar_planta, presiones, presiones_suelo
 
 
 def test_dimensionamiento_carga_centrada():
@@ -22,6 +22,53 @@ def test_presiones_trapezoidales():
     qmax, qmin = presiones(600, 100, 0, 2, 2)
     assert qmax == pytest.approx(150 * (1 + 6 * (1 / 6) / 2))
     assert qmin == pytest.approx(150 * (1 - 0.5))
+
+
+def test_contacto_parcial_en_una_direccion():
+    # P = 1000, B = L = 2, e = 0.5 > B/6: contacto en 3 (1 - 0.5) = 1.5 m (75 %),
+    # q_max = 2 P / (3 L (B/2 - e)) = 2000 / 3 = 666.7 kPa
+    assert presiones_suelo(1000, 500, 0, 2, 2) == pytest.approx((2000 / 3, 0.0, 0.75))
+    assert presiones_suelo(1000, 0, 500, 2, 2) == pytest.approx((2000 / 3, 0.0, 0.75))
+    # dentro del núcleo es la distribución lineal
+    assert presiones_suelo(600, 100, 0, 2, 2) == pytest.approx((225, 75, 1.0))
+    with pytest.raises(ValueError):
+        presiones_suelo(1000, 1000, 0, 2, 2)  # resultante en el borde
+
+
+def test_contacto_parcial_numerico():
+    # Con un momento mínimo en y se usa la solución numérica: debe dar la exacta de una dirección
+    qmax, _, contacto = presiones_suelo(1000, 500, 1e-6, 2, 2)
+    assert qmax == pytest.approx(2000 / 3, rel=1e-3)
+    assert contacto == pytest.approx(0.75, abs=0.01)
+    # Contacto triangular en una esquina, con catetos a = b = 1.6 m en una zapata de 2 x 2:
+    # el volumen de presiones es una pirámide con la resultante a a/4 y b/4 de la esquina,
+    # ex = ey = 1 - 0.4 = 0.6 m, q_max = 6 P / (a b) = 6000 / 2.56 = 2343.75 kPa, área = 0.32 de la base
+    qmax, _, contacto = presiones_suelo(1000, 600, 600, 2, 2)
+    assert qmax == pytest.approx(2343.75, rel=2e-3)
+    assert contacto == pytest.approx(0.32, abs=0.01)
+
+
+def test_dimensionamiento_con_contacto_parcial():
+    # P = 800, Mx = 400 (e = 0.5), q_ef = 300 - 30 = 270 kPa
+    # En el núcleo: B >= 6e = 3.0 m (q_max = 800/9 * 2 = 177.8 kPa)
+    assert dimensionar_planta(800, Mx=400, q_adm=300)["B"] == pytest.approx(3.0)
+    # Con 75 % de contacto: 3 (B/2 - 0.5) >= 0.75 B -> B >= 2.0; q_max = 1600 / (3 B (B/2 - 0.5)) <= 270
+    # B = 2.50: 284.4 kPa (no); B = 2.55: 269.9 kPa (sí), contacto = 3 * 0.775 / 2.55 = 0.912
+    r = dimensionar_planta(800, Mx=400, q_adm=300, contacto_min=0.75)
+    assert r["B"] == pytest.approx(2.55)
+    assert r["q_max"] == pytest.approx(1600 / (3 * 2.55 * 0.775))
+    assert r["contacto"] == pytest.approx(3 * 0.775 / 2.55)
+
+
+def test_diseno_con_contacto_parcial():
+    r = disenar_zapata(Cargas(PD=500, PL=200, MxD=250, MxL=100), Columna(0.4, 0.4), q_adm=300,
+                       opciones=Opciones(contacto_min=0.75))
+    assert r.planta["contacto"] < 1
+    assert any("núcleo central" in a for a in r.avisos)
+    assert "contacto parcial" in r.resumen()
+    # la presión última sale sin tracción: mayor que la de la distribución lineal
+    Pu, Mux = 1.2 * 500 + 1.6 * 200, 1.2 * 250 + 1.6 * 100
+    assert r.qu >= presiones(Pu, Mux, 0, r.B, r.L)[0] - 1e-9
 
 
 def test_diseno_completo_cumple():

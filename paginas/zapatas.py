@@ -50,12 +50,18 @@ CONFIGURACION = [
         "min_value": 1.5, "step": 0.1,
         "help": "Sobre la capacidad última, cuando se calcula. NSR-10 Tabla H.4.7-1: 3.0 para carga muerta + "
                 "carga viva normal."}),
+    Opcion("contacto_pct", "Contacto mínimo con el suelo [%]", st.number_input, {
+        "min_value": 50.0, "max_value": 100.0, "step": 5.0,
+        "help": "100: la resultante de las cargas de servicio debe caer en el núcleo central (q_min >= 0). Con "
+                "menos de 100 se acepta que parte de la base se despegue (excentricidad grande) si el área en "
+                "contacto es al menos ese porcentaje; la presión máxima se calcula sin tracción en el suelo. Es "
+                "un criterio del diseñador."}),
     Opcion("s_max_mm", "Asentamiento máximo [mm] (0 = no verificar)", st.number_input, {
         "min_value": 0.0, "step": 5.0, "help": "Asentamiento total admisible de la zapata (solo con perfil)."}),
 ]
 
 f = Flujo("zapatas", CUADROS, comun={
-    "modo": MODO_Q_ADM, "FS": 3.0, "s_max_mm": 25.0,
+    "modo": MODO_Q_ADM, "FS": 3.0, "contacto_pct": 100.0, "s_max_mm": 25.0,
     "q_adm": 250.0, "c": 10.0, "phi": 28.0, "gamma": 18.0, "estratos": ESTRATOS_INICIALES,
     "hay_nf": True, "nf": 2.5,
     "Df": 1.5, "rel": 1.0, "c1": 0.40, "c2": 0.40, "fc": 21.0, "fy": 420.0,
@@ -162,7 +168,8 @@ try:
         q_adm=q_adm, suelo=suelo, perfil=perfil, FS=d.FS,
         materiales=Materiales(fc=d.fc, fy=d.fy),
         opciones=Opciones(Df=d.Df, relacion_LB=d.rel,
-                          asentamiento_max=d.s_max_mm / 1000 if d.s_max_mm > 0 else None),
+                          asentamiento_max=d.s_max_mm / 1000 if d.s_max_mm > 0 else None,
+                          contacto_min=d.contacto_pct / 100 if d.contacto_pct < 100 else None),
     )
 except ValueError as e:
     error = str(e)
@@ -296,6 +303,11 @@ if f.activo in RESULTADOS:
             col_b.metric("L [m]", f"{r.L:.2f}")
             col_c.metric("h [m]", f"{r.h:.2f}")
             col_d.metric("Estado", "Cumple" if r.cumple else "No cumple")
+            p = r.planta
+            st.caption(f"Servicio: q_max = {p['q_max']:.1f} kPa (q_ef = {p['q_ef']:.1f} kPa), "
+                       f"q_min = {p['q_min']:.1f} kPa"
+                       + (f"; contacto parcial en el {100 * p['contacto']:.0f} % del área." if p["contacto"] < 1
+                          else "; toda la base en contacto."))
             izq, der = st.columns([1, 1])
             with izq:
                 fig, ax = plt.subplots(figsize=(5, 5))

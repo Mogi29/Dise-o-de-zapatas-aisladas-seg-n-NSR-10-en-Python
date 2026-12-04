@@ -12,6 +12,28 @@
    rectangulares.
 5. Con perfil de suelo, **asentamientos** inmediato y por consolidación.
 
+#### Presión de contacto y excentricidad grande
+
+Con $e_x = M_x/P$ y $e_y = M_y/P$, si la resultante cae en el núcleo central la
+distribución es lineal:
+
+$$q_{max,min} = \frac{P}{BL}\left(1 \pm \frac{6e_x}{B} \pm \frac{6e_y}{L}\right)$$
+
+Por defecto se exige $q_{min} \ge 0$. Si en Configuración el contacto mínimo es
+menor que 100 %, se acepta que parte de la base se despegue (el suelo no
+resiste tracción):
+
+- En una dirección ($e > B/6$), la presión es triangular sobre una longitud
+  $3(B/2 - e)$ y $q_{max} = \dfrac{2P}{3L(B/2 - e)}$.
+- En dos direcciones se busca numéricamente el plano de presiones que, solo
+  en la zona comprimida, equilibra P, $M_x$ y $M_y$ (malla de 60 × 60 celdas).
+  Se comprobó con el caso de contacto triangular en una esquina, en el que
+  el volumen de presiones es una pirámide y $q_{max} = 6P/(ab)$.
+
+La zapata debe cumplir $q_{max} \le q_{ef}$ y tener en contacto al menos el
+porcentaje elegido del área (criterio del diseñador). La presión última de
+las combinaciones mayoradas también se calcula sin tracción.
+
 #### Punzonamiento (C.11.11.2.1)
 
 Sección crítica a d/2 de la cara de la columna, de perímetro $b_0$. Con

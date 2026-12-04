@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 198 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
+pytest -v                      # 202 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -117,7 +117,7 @@ Cada módulo geotécnico nuevo va en su propio subpaquete (el CPT ya está en `e
 
 Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosSuelo(c, phi, gamma, FS)` o `perfil=PerfilSuelo(...)` con `FS`.
 
-1. Dimensiona B × L con cargas de servicio (D + L), en pasos de 5 cm. Con `suelo` o `perfil` recalcula la capacidad en cada iteración. Exige q_max ≤ q_ef y q_min ≥ 0.
+1. Dimensiona B × L con cargas de servicio (D + L), en pasos de 5 cm. Con `suelo` o `perfil` recalcula la capacidad en cada iteración. Exige q_max ≤ q_ef y q_min ≥ 0; con `Opciones(contacto_min=f)` acepta el contacto parcial si el área en contacto es al menos f (q_max sin tracción con `presiones_suelo`).
 2. Calcula la presión última con 1.4D y 1.2D + 1.6L (B.2.4) y toma la mayor.
 3. Busca la h mínima (desde 0.30 m, en pasos de 5 cm) que cumple d ≥ 15 cm, punzonamiento (C.11.11.2.1), cortante en una dirección (C.11.2.1.1) y flexión controlada por tracción. Si la barra elegida es mayor que la supuesta (#5), recalcula d.
 4. Selecciona barras: As ≥ As_req y As_min = 0.0018·b·h, s ≤ min(3h, 45 cm), con separación práctica mínima de 10 cm.
@@ -131,6 +131,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 
 - **Norma:** NSR-10 Título C para el concreto (equivalente en estos chequeos a ACI 318-08) y Título H para la geotecnia: factores de seguridad de capacidad portante (Tabla H.4.7-1), pilotes (H.4.4, H.4.7.2 y H.4.7.3), grupos de pilotes (H.4.4.1, H.4.8.4 y H.4.9.2), muros (H.6 y Tabla H.6.9-1), coeficiente sísmico (H.5.2.5) y taludes (Tabla H.2.4-1). Los numerales se verificaron en `../libros/NSR-10.pdf`; `ayuda/nsr10.md` tiene la lista.
 - **Nivel freático en la capacidad portante:** q = σ'(Df) y γ_eq = [σ'(Df + B) − σ'(Df)] / B. Esto reproduce exactamente los casos I, II y III de Das y funciona con varios estratos. c y φ son los del estrato de apoyo; si hay un cambio de estrato entre Df y Df + B solo se emite un aviso (Meyerhof y Hanna está pendiente). El perfil debe llegar al menos hasta Df + B, si no se lanza `ValueError`.
+- **Excentricidad grande:** `presiones_suelo(P, Mx, My, B, L)` da (q_max, q_min, fracción en contacto) sin tracción. En una dirección es exacta (contacto 3(B/2 − e)); en dos se resuelve el plano de presiones en una malla de 60 × 60 con Newton y búsqueda lineal (sin ella la iteración del conjunto activo oscilaba con n = 60); se valida con la pirámide de una esquina (q_max = 6P/(ab)). Por defecto `contacto_min = None` y se exige el núcleo, como antes. La presión última siempre se calcula sin tracción. Al agrandar L por el ancho de la columna ahora también se recalculan q_max y q_min (antes quedaban las del L anterior).
 - **Con momentos**, el diseño estructural usa la presión última máxima como si fuera uniforme. Es conservador y está documentado como limitación.
 - **Posición de la columna:** en una zapata aislada centrada la columna siempre es interna (αs = 40). `concreto.punzonamiento(..., posicion="borde"|"esquinera")` ya calcula el perímetro de 3 o 2 lados con αs de 30 o 20, pero el diseño completo no lo usa todavía. Queda listo para las zapatas medianeras. No incluye la transferencia de momento por excentricidad del cortante (C.11.11.7).
 - **Proyecto de referencia:** se revisó `santiagovasquez1/DisenioZapatasWeb` (Angular, 2020, **sin licencia**: no copiar código) solo para sacar ideas de funciones. Errores que no hay que repetir: un factor fijo de 1.4 sobre la presión de servicio y calcular d sin descontar el diámetro de la barra.
@@ -237,6 +238,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 34. Ensayo CPT: clasificación de Robertson, correlaciones y su página
 35. Licuación con el CPT (Robertson y Wride, 1998)
 36. Descarga de la memoria de cálculo en texto y en Word
+37. Zapatas: contacto parcial con excentricidad grande
 
 ## Pendientes, en orden sugerido
 
@@ -249,7 +251,7 @@ Das, *Principles of Foundation Engineering*: edición SI (`1739922082.pdf`, 815 
 7. **CPT:** la clasificación y las correlaciones ya están; falta usarlo en la capacidad de pilotes (LCPC o Eslami-Fellenius).
 8. **Modo revisión** de zapatas: el usuario ingresa B, L, h y el refuerzo, y la herramienta solo verifica.
 9. Capacidad portante en suelos estratificados (Meyerhof y Hanna); redimensionar B por asentamiento.
-10. Excentricidad grande en zapatas (e > B/6, contacto parcial; `muros.estabilidad.presiones_contacto` ya lo resuelve en una dirección).
+10. Excentricidad grande: hecha en el dimensionamiento; falta usar la distribución real de presiones (trapezoidal o parcial) en el diseño estructural, que hoy toma la máxima como uniforme.
 11. Cuadro de varias zapatas con exportación a Excel; unidades tonf y kgf/cm²; transferencia de fuerzas en la base de la columna (C.15.8); presión trapezoidal real en el diseño; zapatas medianeras y combinadas.
 
 ## Ruta de aprendizaje acordada

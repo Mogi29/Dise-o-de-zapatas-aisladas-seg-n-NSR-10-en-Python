@@ -17,7 +17,19 @@ la base l = b / cos alpha, presión de poros u):
 - Bishop simplificado:
       FS = suma{[c b + (W - u b) tan phi] / m_a} / suma[W sen a],
       m_a = cos a + sen a tan phi / FS   (se itera)
-Con phi = 0 los dos métodos coinciden.
+- Spencer (equilibrio completo, fuerzas entre dovelas paralelas, inclinadas
+  theta respecto a la horizontal). En cada dovela la resultante de las
+  fuerzas entre dovelas es
+      Q = [c l + (W cos a - u l) tan phi - FS W sen a] / (FS m),
+      m = cos(a - theta) + sen(a - theta) tan phi / FS
+  y se exige equilibrio de fuerzas (suma Q = 0) y de momentos respecto al
+  centro (suma Q cos(a - theta) = 0). Para cada theta se obtiene un FS de
+  fuerzas y uno de momentos; se busca el theta en que coinciden. Con
+  theta = 0 el FS de momentos es el de Bishop (con u l en vez de u b).
+  Con phi = 0 en toda la superficie el FS de momentos no depende de theta
+  y es el exacto (suma c l / suma W sen a); en círculos profundos la
+  ecuación de fuerzas puede no tener solución, así que se devuelve ese FS.
+Con phi = 0 los tres métodos coinciden.
 
 Limitaciones: nivel freático horizontal a la altura del pie o más abajo
 (no hay red de flujo dentro del talud), sin cargas externas ni sismo.
@@ -190,6 +202,70 @@ def fs_bishop(talud: Talud, c: Circulo, n: int = 40, tol: float = 1e-6) -> float
     return FS
 
 
+def _fs_spencer_theta(filas: list[dict], theta: float, FS: float, momentos: bool,
+                      tol: float = 1e-7) -> float:
+    """FS que cumple el equilibrio de momentos (o de fuerzas) con theta fija,
+    por sustitución sucesiva como en Bishop."""
+    for _ in range(200):
+        resiste = mueve = 0.0
+        for d in filas:
+            a, t = d["alpha"], math.tan(math.radians(d["phi"]))
+            m = math.cos(a - theta) + math.sin(a - theta) * t / FS
+            if a < 0 and m < 0.2:
+                m = 0.2  # mismo límite que en Bishop para las dovelas del pie
+            brazo = math.cos(a - theta) if momentos else 1.0
+            N_ef = max(d["W"] * math.cos(a) - d["u"] * d["l"], 0.0)
+            resiste += (d["c"] * d["l"] + N_ef * t) * brazo / m
+            mueve += d["W"] * math.sin(a) * brazo / m
+        if mueve <= 0:
+            return math.inf
+        nuevo = resiste / mueve
+        if abs(nuevo - FS) < tol:
+            return nuevo
+        FS = nuevo
+    return FS
+
+
+def spencer(talud: Talud, c: Circulo, n: int = 40) -> dict:
+    """Método de Spencer: {"FS", "theta" [grados], "FS_momentos_0"} donde
+    FS_momentos_0 es el FS de momentos con theta = 0 (theta es None con phi = 0)."""
+    filas = dovelas(talud, c, n)
+    if sum(d["W"] * math.sin(d["alpha"]) for d in filas) <= 0:
+        return {"FS": math.inf, "theta": 0.0, "FS_momentos_0": math.inf}
+    FS0 = fs_fellenius(talud, c, n)
+    if all(d["phi"] == 0 for d in filas):
+        return {"FS": FS0, "theta": None, "FS_momentos_0": FS0}
+
+    def diferencia(th):
+        Fm = _fs_spencer_theta(filas, th, FS0, True)
+        return Fm - _fs_spencer_theta(filas, th, Fm, False), Fm
+
+    # primer cambio de signo de la diferencia, desde theta = 0 hacia 60° y luego hacia -10°
+    F0 = diferencia(0.0)
+    for tramo in ((5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60), (-5, -10)):
+        a, (fa, Fm) = 0.0, F0
+        for g in tramo:
+            if abs(fa) < 1e-9:
+                return {"FS": Fm, "theta": math.degrees(a), "FS_momentos_0": F0[1]}
+            b = math.radians(g)
+            fb, Fm = diferencia(b)
+            if (fa > 0) != (fb > 0):
+                for _ in range(60):  # bisección
+                    mitad = (a + b) / 2
+                    fm, Fm = diferencia(mitad)
+                    if (fm > 0) == (fa > 0):
+                        a, fa = mitad, fm
+                    else:
+                        b = mitad
+                return {"FS": Fm, "theta": math.degrees((a + b) / 2), "FS_momentos_0": F0[1]}
+            a, fa = b, fb
+    raise ValueError("Spencer no encontró un ángulo theta entre -10° y 60° que cumpla los dos equilibrios")
+
+
+def fs_spencer(talud: Talud, c: Circulo, n: int = 40) -> float:
+    return spencer(talud, c, n)["FS"]
+
+
 def buscar_circulo_critico(talud: Talud, metodo: str = "bishop", divisiones: int = 15,
                            n: int = 30) -> dict:
     """Búsqueda en malla del círculo de menor FS.
@@ -199,10 +275,14 @@ def buscar_circulo_critico(talud: Talud, metodo: str = "bishop", divisiones: int
     la cara del talud. Para cada centro se prueban círculos que pasan
     por el pie y por puntos bajo el pie (hasta la base del perfil), y la
     malla se refina dos veces alrededor del mejor centro.
+
+    Con metodo = "spencer" la búsqueda se hace con Bishop (mucho más rápido)
+    y el FS de Spencer se calcula en el círculo crítico de Bishop: en
+    superficies circulares los dos métodos dan FS y círculos muy parecidos.
     """
-    funcion = {"bishop": fs_bishop, "fellenius": fs_fellenius}.get(metodo)
+    funcion = {"bishop": fs_bishop, "fellenius": fs_fellenius, "spencer": fs_bishop}.get(metodo)
     if funcion is None:
-        raise ValueError("metodo debe ser 'bishop' o 'fellenius'")
+        raise ValueError("metodo debe ser 'bishop', 'fellenius' o 'spencer'")
     H, xcor = talud.H, talud.x_corona
     fondo = talud.perfil.profundidad_total - H  # profundidad disponible bajo el pie
     profundidades = [d for d in (0.0, 0.1 * H, 0.25 * H, 0.5 * H, 0.75 * H, 1.0 * H)
@@ -241,4 +321,8 @@ def buscar_circulo_critico(talud: Talud, metodo: str = "bishop", divisiones: int
         y_min, y_max = max(c.yc - 2 * dy, 0.25 * H), c.yc + 2 * dy
     # FS final con el número de dovelas por defecto (la búsqueda usa n por velocidad)
     circ = mejor[1]
+    if metodo == "spencer":
+        sp = spencer(talud, circ)
+        return {"FS": sp["FS"], "theta": sp["theta"], "circulo": circ, "metodo": metodo,
+                "limites": _limites(talud, circ)}
     return {"FS": funcion(talud, circ), "circulo": circ, "metodo": metodo, "limites": _limites(talud, circ)}

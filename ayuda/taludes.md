@@ -17,6 +17,21 @@ Como FS aparece a los dos lados, se itera desde el valor de Fellenius. En las
 dovelas del pie con la base muy inclinada hacia arriba, $m_\alpha$ tiende a cero
 y pierde sentido físico; se limita a 0.2. Con $\phi = 0$ los dos métodos coinciden.
 
+#### Spencer
+
+Cumple el equilibrio completo: fuerzas en las dos direcciones y momentos. Las
+fuerzas entre dovelas son paralelas, inclinadas un ángulo $\theta$ respecto a la
+horizontal. La resultante de las fuerzas laterales sobre cada dovela es
+
+$$Q = \frac{c\,l + (W\cos\alpha - u\,l)\tan\phi - FS\,W\sin\alpha}{FS\left[\cos(\alpha-\theta) + \dfrac{\sin(\alpha-\theta)\tan\phi}{FS}\right]}$$
+
+y se exige $\sum Q = 0$ (fuerzas) y $\sum Q\cos(\alpha-\theta) = 0$ (momentos
+respecto al centro). Para cada $\theta$ salen un FS de fuerzas y uno de
+momentos; la solución es el $\theta$ en que coinciden. Con $\theta = 0$, el FS
+de momentos es el de Bishop. En círculos, Spencer y Bishop suelen diferir
+menos del 1 %, así que el círculo crítico se busca con Bishop y en él se
+calcula Spencer. Con $\phi = 0$ el FS no depende de $\theta$.
+
 #### Búsqueda del círculo crítico
 
 Malla de centros sobre el talud, refinada dos veces alrededor del mejor

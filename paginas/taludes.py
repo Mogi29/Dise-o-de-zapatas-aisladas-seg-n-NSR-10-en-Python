@@ -1,4 +1,4 @@
-"""Página de estabilidad de taludes: Bishop simplificado o Fellenius con
+"""Página de estabilidad de taludes: Bishop simplificado, Spencer o Fellenius con
 búsqueda del círculo crítico.
 
 Marco de cuadros y etapas (flujo_app.py): la geometría y los suelos son
@@ -24,7 +24,7 @@ ESTRATOS_INICIALES = pd.DataFrame([
     ["Arcilla limosa", 10.0, 18.0, 19.0, 20.0, 24.0],
     ["Arena densa", 10.0, 19.0, 20.0, 0.0, 34.0],
 ], columns=["Nombre", "Espesor [m]", "gamma [kN/m3]", "gamma_sat [kN/m3]", "c [kPa]", "phi [°]"])
-METODOS = {"bishop": "Bishop simplificado", "fellenius": "Fellenius"}
+METODOS = {"bishop": "Bishop simplificado", "spencer": "Spencer", "fellenius": "Fellenius"}
 
 CUADROS = [
     Cuadro("proyecto", "Proyecto", ":material/description:", 0),
@@ -37,8 +37,9 @@ CUADROS = [
 CONFIGURACION = [
     Opcion("metodo", "Método de análisis", st.selectbox, {
         "format_func": METODOS.get,
-        "help": "Bishop simplificado cumple el equilibrio vertical de cada dovela; Fellenius ignora las "
-                "fuerzas entre dovelas y suele ser conservador."}, (list(METODOS),)),
+        "help": "Bishop simplificado cumple el equilibrio vertical de cada dovela; Spencer cumple el equilibrio "
+                "completo (fuerzas y momentos) con fuerzas entre dovelas inclinadas theta, y el círculo crítico "
+                "se busca con Bishop; Fellenius ignora las fuerzas entre dovelas y suele ser conservador."}, (list(METODOS),)),
     Opcion("fs_min", "FS mínimo requerido", st.number_input, {
         "min_value": 1.0, "max_value": 3.0, "step": 0.05,
         "help": "NSR-10 Tabla H.2.4-1 (diseño): 1.50 en condición estática con agua subterránea normal y "
@@ -100,7 +101,7 @@ def analizar(tabla: pd.DataFrame, H: float, beta: float, nf, metodo: str) -> dic
     r = buscar_circulo_critico(talud, metodo)
     c = r["circulo"]
     return {"FS": r["FS"], "xc": c.xc, "yc": c.yc, "R": c.R, "limites": r["limites"],
-            "FS_bishop": fs_bishop(talud, c), "FS_fellenius": fs_fellenius(talud, c)}
+            "FS_bishop": fs_bishop(talud, c), "FS_fellenius": fs_fellenius(talud, c), "theta": r.get("theta")}
 
 
 def modelo(i: int | None = None):
@@ -207,7 +208,8 @@ if f.activo == "analisis":
         c = Circulo(r["xc"], r["yc"], r["R"])
         cumple = r["FS"] >= d.fs_min
         k1, k2, k3, k4 = st.columns(4)
-        k1.metric(f"FS ({'Bishop' if d.metodo == 'bishop' else 'Fellenius'})", f"{r['FS']:.3f}")
+        k1.metric(f"FS ({METODOS[d.metodo]})", f"{r['FS']:.3f}",
+                  None if r.get("theta") is None else f"theta = {r['theta']:.1f}°", delta_color="off")
         k2.metric("Estado", "Cumple" if cumple else "No cumple", f"FS mínimo {d.fs_min:g}", delta_color="off")
         k3.metric("Bishop / Fellenius (mismo círculo)", f"{r['FS_bishop']:.3f} / {r['FS_fellenius']:.3f}")
         k4.metric("Radio del círculo R [m]", f"{c.R:.2f}", f"centro ({c.xc:.2f}, {c.yc:.2f})",

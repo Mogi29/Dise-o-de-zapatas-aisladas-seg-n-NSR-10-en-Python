@@ -34,7 +34,7 @@ La interfaz web reúne los módulos en un menú lateral y trae una ayuda en tres
 | Tiempo de consolidación | Tv(U) y U(Tv) (serie exacta); curva S(t) con cv y Hdr de cada estrato compresible (drenaje simple o doble) | Terzaghi |
 | Coeficientes de empuje | Reposo (Jaky, con OCR), Rankine (relleno horizontal e inclinado), Coulomb, Mononobe-Okabe | Das, presión lateral de tierras |
 | Diagrama de empuje | Rankine activo o pasivo sobre el perfil, con cohesión, nivel freático y sobrecarga; empuje total y brazo | Das, presión lateral de tierras |
-| Estabilidad de taludes | Dovelas con Fellenius y Bishop simplificado, arco exacto en la base, presión de poros; búsqueda del círculo crítico en malla refinada (círculos de pie, de cara y de base) | Das, estabilidad de taludes |
+| Estabilidad de taludes | Dovelas con Fellenius, Bishop simplificado y Spencer (equilibrio completo, θ de las fuerzas entre dovelas), arco exacto en la base, presión de poros; búsqueda del círculo crítico en malla refinada (círculos de pie, de cara y de base) | Das, estabilidad de taludes |
 | Muros: empuje | Rankine sobre el trasdós virtual (voladizo) o Coulomb sobre la cara trasera (gravedad), con relleno inclinado, sobrecarga uniforme y sobrecarga en franja (elasticidad, Jarquio); incremento sísmico de Mononobe-Okabe a 0.6H e inercia del muro | Das, muros de contención; NSR-10 H.6.8 y H.5.2.5 |
 | Muros: estabilidad | Volcamiento (MR/Mo y e/B), deslizamiento sin empuje pasivo, presiones de contacto (trapecio o triángulo) y capacidad portante con carga excéntrica e inclinada (B' = B − 2e) | NSR-10 Tabla H.6.9-1, H.6.7 y Tabla H.4.7-1 |
 | Muros en voladizo: diseño | Pantalla, puntera y talón a flexión y cortante con 1.2D + 1.6H + 1.6L y 0.9D + 1.0E + 1.6H; acero horizontal de la pantalla y de repartición de la base | NSR-10 B.2.4, C.14.1.2, C.14.3, C.7.12 |
@@ -358,7 +358,7 @@ Todos los módulos usan el mismo marco de trabajo: a la derecha, el panel de **c
 - **Pilotes:** cuadros de perfil, agua, pilote, cargas, métodos y factores de seguridad; capacidad por punta y fricción con el dibujo del pilote en el perfil, la fricción unitaria y la resistencia acumulada; tabla de fricción por tramos y comparación de métodos (Meyerhof, Vesić, alfa, beta, lambda y SPT); asentamiento; carga lateral con las gráficas de desplazamiento, momento, cortante y reacción del suelo; memoria de cálculo.
 - **Grupos de pilotes:** cuadros de perfil, agua, pilotes y grupo, cargas y columna, dado y pilote, métodos y factores de seguridad; criterios de capacidad de H.4.4.1 con la comparación de eficiencias; corte del grupo en el perfil con el reparto 2:1 y planta del dado con la carga de cada pilote; asentamiento elástico y por consolidación; diseño del dado (punzonamiento, cortante, flexión, despiece y cantidades) y del pilote (C.15.11); memoria de cálculo.
 - **Empujes de tierras:** diagrama de presiones de Rankine sobre el perfil (suelo y agua) y calculadora de coeficientes de Rankine, Coulomb y Mononobe-Okabe.
-- **Taludes:** círculo crítico con Bishop simplificado o Fellenius, FS de los dos métodos sobre el mismo círculo, y dibujo de estratos, nivel freático, dovelas y superficie de falla.
+- **Taludes:** círculo crítico con Bishop simplificado, Spencer o Fellenius, FS de Bishop y Fellenius sobre el mismo círculo, y dibujo de estratos, nivel freático, dovelas y superficie de falla.
 - **Ensayo SPT:** correcciones del número de golpes, correlaciones (φ, Dr, su, E) y gráficas con la profundidad.
 - **Ensayo CPT:** registro de qc, fs y u2; perfiles de qt, Fr e Ic; tabla de clasificación por zonas SBTn y de parámetros (φ', Dr, E', su, OCR); licuación con Robertson y Wride.
 - **Licuación:** registro de golpes con el contenido de finos, sismo (amax y Mw), tabla con CSR, CRR y FS por ensayo y gráfica del FS con la profundidad.
@@ -408,6 +408,7 @@ Las pruebas (`pytest`) comparan los resultados contra valores conocidos:
 | Muro de gravedad con Coulomb (θ = 15°, δ = 2φ/3) | Ka = 0.4023, ΣV = 360.8 kN/m, FS volcamiento 2.67, deslizamiento 1.37 sin pasivo y 2.84 con pasivo, e = 0.483 m | Das, ejemplo 8.2 |
 | Pantalla de 4 m, relleno horizontal φ = 30° | Mu = 1.6 × 64 kN·m/m, Vu = 1.6 × 48 kN/m | Cálculo manual |
 | Mononobe-Okabe en el trasdós virtual, φ = 30°, kh = 0.15 | KAE = 0.4329, incremento a 0.6H | Cálculo manual |
+| Spencer en un talud c-φ seco | Con θ = 0 el FS de momentos es igual al de Bishop; en la solución ΣQ = 0 y ΣQ cos(α − θ) = 0 | Demostración algebraica y cálculo |
 | Sobrecarga en franja: a' = 2, b' = 1, q = 40 kPa, H = 6 m | P = 45.61 kN/m a 3.96 m de la base (el libro da 45.63 con los ángulos redondeados) | Das, ejemplos 7.8 y 7.9 |
 | Perfil de diseño desde el SPT | φ promedio en la arena y c = su de Stroud en la arcilla | Cálculo manual |
 | Zapata de 1.36 × 1.36 m, φ' = 34°, Df = 1.22 m, NF a 0.61 m, FS = 3 | q = 15.40 kPa, Fqd = 1.235, Qall = 667.2 kN (el libro escribe Fqd = 1 + 1.05/B, que sale de Df en pies, y redondea B a 1.3 m) | Das, ejemplo 3.3 (edición SI) |

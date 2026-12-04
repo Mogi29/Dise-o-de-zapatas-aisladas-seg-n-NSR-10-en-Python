@@ -87,4 +87,35 @@ def test_errores():
     with pytest.raises(ValueError):
         dovelas(t, Circulo(50, 50, 1))  # no corta el talud
     with pytest.raises(ValueError):
-        buscar_circulo_critico(t, "spencer")
+        buscar_circulo_critico(t, "janbu")
+
+
+def test_spencer():
+    from geotecnia_nsr10.taludes import fs_spencer, spencer
+    # phi = 0: los tres métodos coinciden (FS = suma c l / suma W sen a para cualquier theta)
+    t0 = Talud(10, 45, PerfilSuelo([Estrato(20, 18, c=50)]))
+    c0 = Circulo(5.0, 15.0, math.hypot(5.0, 15.0))
+    assert fs_spencer(t0, c0) == pytest.approx(fs_bishop(t0, c0), rel=1e-6)
+    assert fs_spencer(t0, c0) == pytest.approx(fs_fellenius(t0, c0), rel=1e-6)
+    # suelo c-phi seco: con theta = 0 la ecuación de momentos de Spencer es la de Bishop
+    # (la diferencia por dovela es W tan(phi) (cos² a - 1 + sen² a) = 0)
+    t = Talud(10, 45, PerfilSuelo([Estrato(20, 18, c=10, phi=30)]))
+    c = Circulo(-3.0, 16.5, math.hypot(-3.0, 16.5))
+    r = spencer(t, c)
+    assert r["FS_momentos_0"] == pytest.approx(fs_bishop(t, c), rel=1e-6)
+    # en la solución se cumplen el equilibrio de fuerzas y el de momentos
+    th, F = math.radians(r["theta"]), r["FS"]
+    Q = []
+    for d in dovelas(t, c):
+        a, tg = d["alpha"], math.tan(math.radians(d["phi"]))
+        m = max(math.cos(a - th) + math.sin(a - th) * tg / F, 0.2 if a < 0 else -math.inf)
+        Q.append(((d["c"] * d["l"] + d["W"] * math.cos(a) * tg - F * d["W"] * math.sin(a)) / (F * m), a))
+    escala = sum(abs(q) for q, _ in Q)
+    assert abs(sum(q for q, _ in Q)) / escala < 1e-5
+    assert abs(sum(q * math.cos(a - th) for q, a in Q)) / escala < 1e-5
+    # Spencer queda muy cerca de Bishop en círculos (menos del 1 %) y theta es positivo
+    assert F == pytest.approx(fs_bishop(t, c), rel=0.01) and 0 < r["theta"] < 60
+    # la búsqueda con Spencer usa el círculo de Bishop
+    b = buscar_circulo_critico(t, "bishop")
+    s = buscar_circulo_critico(t, "spencer")
+    assert s["circulo"] == b["circulo"] and s["FS"] == pytest.approx(fs_spencer(t, b["circulo"]))

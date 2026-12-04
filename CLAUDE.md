@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 172 pruebas (unos 13 s; las de taludes son las lentas)
+pytest -v                      # 181 pruebas (unos 50 s; test_app, que abre cada página, tarda unos 30)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -23,7 +23,7 @@ python ejemplos/ejemplo_perfil.py
 - Para mover archivos usar `git mv`, para conservar el historial.
 - Para revisar la app sin navegador (`streamlit.testing.v1`): `at = AppTest.from_file("app.py"); at.run(); at.switch_page("paginas/muros.py"); at.run()` y revisar `at.exception`. Si la app ya está corriendo y se cambió la librería, `ayuda_app.py` o `utilidades_app.py`, hay que reiniciar Streamlit: solo recarga las páginas. Los botones ? se prueban de a uno, con un `AppTest` nuevo para cada botón: si se hace clic en varios en la misma sesión se abren varios `st.dialog` a la vez y Streamlit da `StreamlitDuplicateElementId`, que no es un error de la app.
 - Los archivos y scripts con barras invertidas (LaTeX de `ayuda/`, `\n` dentro de cadenas) se escriben con las herramientas Write o Edit, no con heredocs de Bash: en este equipo el heredoc convirtió `\\` en `\`, y `\t` y `\a` quedaron como caracteres de control en `ayuda/nsr10.md`.
-- **Integración continua:** `.github/workflows/pruebas.yml` corre `pytest` con Python 3.10 y 3.13 en cada push (insignia en el README). Python 3.9 ya no existe en los servidores de GitHub; por eso `requires-python = ">=3.10"`. Estado de la última corrida: `https://api.github.com/repos/Mogi29/geotecnia-nsr10/actions/runs?per_page=1`.
+- **Integración continua:** `.github/workflows/pruebas.yml` instala `.[app,dev]` y corre `pytest` (incluida la prueba de la app) con Python 3.10 y 3.13 en cada push (insignia en el README). Python 3.9 ya no existe en los servidores de GitHub; por eso `requires-python = ">=3.10"`. Estado de la última corrida: `https://api.github.com/repos/Mogi29/geotecnia-nsr10/actions/runs?per_page=1`.
 
 ## Estructura
 
@@ -79,7 +79,7 @@ geotecnia_nsr10/
                          común a la zapata y al dado), cantidades
 tests/                   test_perfil, test_capacidad, test_capacidad_perfil, test_concreto, test_despiece,
                          test_diseno, test_spt, test_asentamientos, test_empujes, test_taludes, test_muros,
-                         test_pilotes, test_grupo_pilotes
+                         test_pilotes, test_grupo_pilotes, test_app (humo de la app: cada página y cada cuadro)
 ejemplos/                ejemplo_basico.py (q_adm dada y suelo homogéneo), ejemplo_perfil.py (perfil y zapata con NF)
 app.py                   enrutador de la app: st.navigation con los módulos agrupados por secciones
 paginas/                 inicio, zapatas, pilotes, grupo_pilotes, muros, empujes, taludes, spt y ayuda

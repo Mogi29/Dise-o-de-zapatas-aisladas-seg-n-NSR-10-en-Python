@@ -116,3 +116,10 @@ def test_validacion_de_parametros_del_estrato():
     with pytest.raises(ValueError, match="Cr"):
         Estrato(4, 17, Cc=0.3, e0=0.9, ocr=2)
     Estrato(4, 17, Cc=0.3, Cr=0.05, e0=0.9, ocr=2)  # con Cr es válido
+
+
+def test_peso_saturado_menor_que_el_agua():
+    # bajo el NF, gamma_sat < gamma_w haría negativo el esfuerzo efectivo
+    with pytest.raises(ValueError, match="peso saturado"):
+        PerfilSuelo([Estrato(20, 16, gamma_sat=9)], nivel_freatico=0)
+    PerfilSuelo([Estrato(2, 9), Estrato(5, 18, gamma_sat=20)], nivel_freatico=2)  # sobre el NF sí vale

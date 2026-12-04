@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 171 pruebas (unos 13 s; las de taludes son las lentas)
+pytest -v                      # 172 pruebas (unos 13 s; las de taludes son las lentas)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py

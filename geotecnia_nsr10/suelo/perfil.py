@@ -101,6 +101,12 @@ class PerfilSuelo:
         self._techos = [0.0]
         for e in self.estratos:
             self._techos.append(self._techos[-1] + e.espesor)
+            sumergido = self.nivel_freatico is not None and self._techos[-1] > self.nivel_freatico
+            if sumergido and e.gamma_bajo_nf < self.gamma_w:
+                # con gamma_sat < gamma_w el esfuerzo efectivo bajaría con la profundidad
+                raise ValueError(f"El estrato '{e.nombre or len(self._techos) - 1}' está bajo el nivel "
+                                 f"freático y su peso saturado ({e.gamma_bajo_nf:g} kN/m3) es menor que "
+                                 f"el del agua ({self.gamma_w:g} kN/m3).")
 
     @property
     def profundidad_total(self) -> float:

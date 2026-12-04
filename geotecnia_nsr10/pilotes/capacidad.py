@@ -441,6 +441,8 @@ def capacidad_pilote(perfil: PerfilSuelo, pilote: Pilote, metodo_punta: str = "m
     if metodo_arcilla == "beta" and (phi_R is None or not 0 < phi_R < 45):
         raise ValueError("El método beta necesita phi_R (ángulo de fricción drenado de la arcilla "
                          "remoldeada), entre 0° y 45°.")
+    if any(fs is not None and fs <= 0 for fs in (FS_punta, FS_fuste)):
+        raise ValueError("Los factores de seguridad deben ser mayores que cero.")
     if relacion_critica is not None and relacion_critica <= 0:
         raise ValueError("La relación de profundidad crítica debe ser mayor que cero.")
 

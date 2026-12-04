@@ -241,6 +241,8 @@ def test_errores_de_entrada():
         capacidad_pilote(*perfil_arcilla_das_11_2(), metodo_arcilla="beta")
     with pytest.raises(ValueError, match="Vesić"):
         capacidad_pilote(PerfilSuelo([Estrato(20, 17, phi=15, c=10)]), pilote)
+    with pytest.raises(ValueError, match="factores de seguridad"):
+        capacidad_pilote(perfil, pilote, FS_punta=0)
 
 
 # ---------------------------------------------------------------------------

@@ -222,8 +222,52 @@ def disenar_zapata(
     if L < columna.c2 + 0.30:
         L = round(columna.c2 + 0.30, 2)
         planta["L"] = L
+    # Si las barras de un lado no alcanzan a anclarse ni con gancho, se agranda
+    # ese lado 5 cm y se repite el diseño estructural.
+    crecio = False
+    while True:
+        e = _estructura(cargas, columna, materiales, opciones, h_max, B, L)
+        lados = {f["marca"][0] for f in e["filas"] if not f["anclaje"]["cumple"]}
+        if not lados or max(B, L) >= 10.0 - 1e-9:
+            break
+        crecio = True
+        if "X" in lados:
+            B = round(B + 0.05, 3)
+        if "Y" in lados:
+            L = round(L + 0.05, 3)
     geo = calcular_capacidad(B, L) if q_adm is None else None
+    if crecio:
+        q_max, q_min = presiones(P, Mx, My, B, L)
+        planta.update(B=B, L=L, q_max=q_max, q_min=q_min)
+        if geo:
+            planta.update(q_adm=geo["q_adm"], q_ef=geo["q_adm"] - opciones.gamma_prom * opciones.Df)
 
+    avisos = list(geo.get("avisos", [])) if geo else []
+    if crecio:
+        avisos.append("Se agrandó la zapata para que el refuerzo alcance a anclarse (C.12.2.2 y C.12.5.2).")
+    if Mx or My:
+        avisos.append("Con momentos se usó la presión última máxima como uniforme (conservador).")
+    if e["banda"]:
+        avisos.append("Zapata rectangular: distribuir el acero corto según C.15.4.4.2 (ver banda).")
+    if any(not f["anclaje"]["cumple"] for f in e["filas"]):
+        avisos.append("Anclaje insuficiente: usar barras de menor diámetro o aumentar la zapata.")
+    avisos.append("Pendiente: transferencia de fuerzas en la base de la columna (C.15.8).")
+
+    asent = None
+    if perfil is not None:
+        asent, avisos_asent = _asentamientos(perfil, P, B, L, opciones)
+        avisos += avisos_asent
+
+    return ResultadoZapata(B=B, L=L, h=e["h"], d=e["d"], planta=planta, combinacion=e["combinacion"],
+                           qu=e["qu"], punzonamiento=e["pz"], cortante_x=e["vx"], cortante_y=e["vy"],
+                           flexion_x=e["fx"], flexion_y=e["fy"], refuerzo_x=e["rx"], refuerzo_y=e["ry"],
+                           banda=e["banda"], geotecnia=geo, despiece=e["filas"], cantidades=e["cant"],
+                           avisos=avisos, asentamientos=asent)
+
+
+def _estructura(cargas, columna, materiales, opciones, h_max, B, L) -> dict:
+    """Diseño estructural de una zapata de B x L: presión última, altura h,
+    refuerzo, banda central y despiece."""
     combinacion, qu = _presion_ultima(cargas, B, L)
 
     db = barras.BARRAS[opciones.barra_supuesta][0]
@@ -244,9 +288,6 @@ def disenar_zapata(
     else:
         raise ValueError(f"No se encontró una altura h <= {h_max} m que cumpla")
 
-    avisos = list(geo.get("avisos", [])) if geo else []
-    if Mx or My:
-        avisos.append("Con momentos se usó la presión última máxima como uniforme (conservador).")
     banda = None
     if abs(B - L) > 1e-6:
         corto, largo = min(B, L), max(B, L)
@@ -263,7 +304,6 @@ def disenar_zapata(
             "refuerzo_exterior": barras.seleccionar_barras(As_ext, ancho_ext + opciones.recubrimiento, h,
                                                            opciones.recubrimiento),
         }
-        avisos.append("Zapata rectangular: distribuir el acero corto según C.15.4.4.2 (ver banda).")
     # Despiece: barras paralelas a B (cubren el lado B) y paralelas a L
     m = materiales
     rec = opciones.recubrimiento
@@ -278,20 +318,8 @@ def disenar_zapata(
     filas = (filas_direccion("X", rx, B, columna.c1, B < L)
              + filas_direccion("Y", ry, L, columna.c2, L < B))
     cant = despiece.cantidades(filas, B, L, h)
-    if any(not f["anclaje"]["cumple"] for f in filas):
-        avisos.append("Anclaje insuficiente: usar barras de menor diámetro o aumentar la zapata.")
-    avisos.append("Pendiente: transferencia de fuerzas en la base de la columna (C.15.8).")
-
-    asent = None
-    if perfil is not None:
-        asent, avisos_asent = _asentamientos(perfil, P, B, L, opciones)
-        avisos += avisos_asent
-
-    return ResultadoZapata(B=B, L=L, h=h, d=d, planta=planta, combinacion=combinacion, qu=qu,
-                           punzonamiento=pz, cortante_x=vx, cortante_y=vy,
-                           flexion_x=fx, flexion_y=fy, refuerzo_x=rx, refuerzo_y=ry,
-                           banda=banda, geotecnia=geo, despiece=filas, cantidades=cant,
-                           avisos=avisos, asentamientos=asent)
+    return {"combinacion": combinacion, "qu": qu, "h": h, "d": d, "pz": pz, "vx": vx, "vy": vy,
+            "fx": fx, "fy": fy, "rx": rx, "ry": ry, "banda": banda, "filas": filas, "cant": cant}
 
 
 def _asentamientos(perfil: PerfilSuelo, P: float, B: float, L: float, op: Opciones):

@@ -56,3 +56,15 @@ def test_diseno_rectangular_con_suelo():
 def test_requiere_una_fuente_de_q_adm():
     with pytest.raises(ValueError):
         disenar_zapata(Cargas(PD=100, PL=50), Columna(0.3, 0.3))
+
+
+def test_agranda_la_zapata_hasta_anclar_el_refuerzo():
+    # Columna de 0.3 x 0.8 y L/B = 0.5: con L = 1.45 m quedan (1.45 - 0.8)/2 - 0.075 = 0.25 m
+    # para anclar las #4 y ldh = 0.279 m (C.12.5.2). El lado L debe crecer hasta que quepa el gancho.
+    r = disenar_zapata(Cargas(PD=600, PL=300), Columna(0.3, 0.8), q_adm=250,
+                       opciones=Opciones(relacion_LB=0.5))
+    assert r.cumple
+    assert all(f["anclaje"]["cumple"] for f in r.despiece)
+    assert r.L >= 0.8 + 2 * (0.075 + 0.279)
+    assert r.planta["L"] == r.L
+    assert any("agrandó" in a for a in r.avisos)

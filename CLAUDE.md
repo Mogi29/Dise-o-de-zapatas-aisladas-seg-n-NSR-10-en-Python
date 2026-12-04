@@ -10,7 +10,7 @@ Librería en Python para el diseño geotécnico según la **NSR-10**, organizada
 
 ```bash
 pip install -e ".[app,dev]"    # instalación en modo editable
-pytest -v                      # 169 pruebas (unos 13 s; las de taludes son las lentas)
+pytest -v                      # 171 pruebas (unos 13 s; las de taludes son las lentas)
 streamlit run app.py           # interfaz web en http://localhost:8501
 python ejemplos/ejemplo_basico.py
 python ejemplos/ejemplo_perfil.py
@@ -114,7 +114,7 @@ Recibe exactamente una de tres fuentes de capacidad: `q_adm`, `suelo=ParametrosS
 3. Busca la h mínima (desde 0.30 m, en pasos de 5 cm) que cumple d ≥ 15 cm, punzonamiento (C.11.11.2.1), cortante en una dirección (C.11.2.1.1) y flexión controlada por tracción. Si la barra elegida es mayor que la supuesta (#5), recalcula d.
 4. Selecciona barras: As ≥ As_req y As_min = 0.0018·b·h, s ≤ min(3h, 45 cm), con separación práctica mínima de 10 cm.
 5. Si la zapata es rectangular, reparte el acero de la luz corta en banda central con fracción 2/(β+1) (C.15.4.4.2).
-6. Despiece: anclaje recto si ld cabe desde la cara de la columna; si no, gancho a 90° (ldh, extensión 12db); si tampoco cabe, "insuficiente". Calcula longitudes, pesos, kg de acero, m³ de concreto y cuantía.
+6. Despiece: anclaje recto si ld cabe desde la cara de la columna; si no, gancho a 90° (ldh, extensión 12db); si tampoco cabe, se agranda 5 cm el lado de esas barras y se repite el diseño estructural (con aviso); solo queda "insuficiente" si la zapata llega a 10 m. Calcula longitudes, pesos, kg de acero, m³ de concreto y cuantía.
 7. Solo con `perfil`: asentamiento inmediato (Schmertmann, si hay `E` en la zona de influencia) y por consolidación (si hay estratos con `Cc`), con q = P/(B·L) + γ_prom·Df. Si falta `E` o el perfil es corto, aviso en lugar de error. Se verifica contra `Opciones(asentamiento_max=...)` [m] si se da. No redimensiona B por asentamiento.
 
 `ResultadoZapata.resumen()` genera la memoria de cálculo (con capacidad portante, caso de NF y asentamientos si aplica), `.tabla_despiece()` la cartilla de hierros, `.geotecnia` el diccionario de capacidad y `.asentamientos` el de asentamientos. `.cumple` incluye los chequeos de concreto, los de anclaje y el de asentamiento máximo.
